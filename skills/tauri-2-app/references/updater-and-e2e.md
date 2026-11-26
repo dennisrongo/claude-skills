@@ -1,0 +1,88 @@
+# Updater wiring and end-to-end verification
+
+Lessons from shipping `tauri-plugin-updater` and first-run setup in a real Tauri 2 app
+(Windows + macOS). Read this before wiring the updater or verifying UI in a running app.
+
+## Updater: keep release-only config out of `tauri.conf.json`
+
+- Track `plugins.updater = { pubkey: "<public key>", endpoints: [] }`. The **endpoint and
+  `bundle.createUpdaterArtifacts: true` are injected only by the release script**, through
+  `tauri build --config <file.json>` (the flag takes a JSON string or a file path; a file
+  avoids shell quoting on Windows). Result: dev and CI builds need no signing key and no
+  server; with `createUpdaterArtifacts` in the tracked config every build fails without
+  `TAURI_SIGNING_PRIVATE_KEY`.
+- The release script reads the key from `TAURI_SIGNING_PRIVATE_KEY` or a key file
+  (`~/.tauri/<app>-updater.key`), sets `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty string
+  when the key has no password), and runs `node node_modules/@tauri-apps/cli/tauri.js build`
+  directly. That avoids `npx`/`.cmd` spawning, which Node refuses without a shell on Windows.
+- Resolve the endpoint at runtime in this order: saved setting, then an env override
+  (`<APP>_UPDATE_ENDPOINT`), then the built-in config value
+  (`app.config().plugins.0["updater"]["endpoints"]`). Build the updater with
+  `app.updater_builder().endpoints(vec![url])?.build()?`. An env kill switch
+  (`<APP>_NO_UPDATE_CHECK`) keeps CI and tests quiet.
+- `http://` endpoints only **warn** in debug builds and **fail** in release builds unless
+  `dangerousInsecureTransportProtocol` is set. Validate saved endpoints yourself: https, or
+  http for localhost only.
+- `Update::download` verifies the signature, so a "ready" stage means verified. Keep the bytes
+  and call `install(bytes)` only when the user presses Restart. On Windows `install` exits
+  the app to run NSIS; then `app.restart()`. No `tauri-plugin-process` is needed for that.
+- Map plugin errors to plain sentences (signature, no platform entry, unreachable server) and
+  redact URLs from what the UI shows.
+- Manifest: one `latest.json` per channel, with platform keys `darwin-aarch64`,
+  `darwin-x86_64`, `windows-x86_64`. Artifacts with `createUpdaterArtifacts: true` (v2):
+  `bundle/macos/<App>.app.tar.gz` and `bundle/nsis/<App>_<ver>_x64-setup.exe`, each with a
+  `.sig`. When two machines build, merge platforms into one manifest only when versions match;
+  unit-test that merge with `node --test`.
+- Tell the user to **back up the private key**. Losing it strands every installed copy.
+
+## Proving the updater works, locally, without installing
+
+1. Make a dummy artifact (random bytes) and sign it:
+   `node node_modules/@tauri-apps/cli/tauri.js signer sign -f <key> -p "" <file>`.
+2. Write `latest.json` with a higher version, pointing at `http://127.0.0.1:<port>/...`, and
+   serve the folder with `python -m http.server <port> --bind 127.0.0.1`.
+3. Run the dev app with `<APP>_UPDATE_ENDPOINT` pointing there. Check, then download, should
+   reach "ready". **Don't press Restart**: it would run the dummy installer.
+4. **Negative test:** flip one byte of the artifact, restart, and download again. It must end
+   in the signature error and never reach "ready".
+
+Windows gotcha: `WinError 10013` on bind means the port is in a Hyper-V reserved range. Check
+with `netsh int ipv4 show excludedportrange protocol=tcp` (8765 and 50000-50059 are common),
+or let the OS pick one with `bind(('127.0.0.1', 0))`.
+
+## Driving and screenshotting the webview (Windows)
+
+- Launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. WebView2
+  then serves the Chrome DevTools Protocol, **on `[::1]`, not 127.0.0.1**:
+  `http://[::1]:9333/json`.
+- Every window shows up as a `page` with the same title. Pick the window by evaluating
+  `window.__TAURI_INTERNALS__.metadata.currentWindow.label`.
+- `Runtime.evaluate` drives the UI: click buttons by their text, read `innerText`. Call
+  commands with `__TAURI_INTERNALS__.invoke(...)`, or emit events through
+  `plugin:event|emit` to simulate the tray.
+- `Page.captureScreenshot` (with `Emulation.setDeviceMetricsOverride` for a fixed size)
+  captures **only the webview**. That avoids full-desktop captures and other windows leaking
+  into the shot. Don't keep or share shots that show tokens: MCP or remote URLs with a bearer.
+- Back up the app-data settings first and restore them afterwards. First-run flags set while
+  testing would otherwise hide onboarding from the user.
+
+## Microphone checks
+
+- A level meter alone can't tell a muted microphone from a quiet room. Muted or blocked
+  inputs on Windows deliver exact zeros (about -160 dBFS), while a real mic in a silent room
+  stays above -100 dBFS. Flag `rms < 1e-5` as "silent" and warn after about 2 s.
+- Reading macOS `AVCaptureDevice::authorizationStatusForMediaType` (and the Windows
+  `ConsentStore\microphone` registry values, including `NonPackaged`) never prompts, so a unit
+  test can call it. Opening the stream is what triggers the macOS prompt, so start the meter
+  from a user click. Needs `NSMicrophoneUsageDescription` and the `audio-input` entitlement.
+
+## Build stamps
+
+`build.rs` that emits `cargo:rerun-if-changed=../.git/HEAD` (and friends) must check that
+each path **exists** first. A missing path makes Cargo rerun the build script, and relink the
+crate, on every build. Projects without git yet are the common case.
+
+## Node test runner
+
+`node --test <dir>/` fails on Node 22 ("Cannot find module"). List the test files explicitly
+in the npm script.

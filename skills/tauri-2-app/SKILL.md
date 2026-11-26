@@ -367,6 +367,8 @@ A hit means fix it and re-run the grep — never rationalize it away. Then the f
 - [ ] `tauri.conf.json` `identifier` is not empty and matches what the user provided — not a generic `com.example.*`.
 - [ ] `tauri.conf.json` `plugins.updater.pubkey` is **empty / removed** unless the user pasted a real one. Never invent a pubkey.
 - [ ] `tauri.conf.json` `app.windows[].devtools` is `false` (or omitted).
+- [ ] If the updater is wired: `bundle.createUpdaterArtifacts` and the endpoint are **not** in the tracked `tauri.conf.json` (release script injects them), a plain `tauri build --debug` succeeds with no `TAURI_SIGNING_PRIVATE_KEY` set, and the local signed-artifact check (including the tampered-byte rejection) was run.
+- [ ] `build.rs` `rerun-if-changed` lines for git paths are guarded with `exists()`, so builds without `.git` don't rerun every time.
 - [ ] `capabilities/default.json` has granular permission scopes — no blanket allows beyond `core:default`.
 - [ ] `Info.plist` has a usage description for every permission the generated code requests.
 - [ ] `.gitignore` includes `src-tauri/target/`, `dist/`, `node_modules/`, `.env`, `*.backup`, `*.orig`, `*.temp`.
@@ -413,7 +415,8 @@ If any check fails, fix before reporting. Don't claim success with a known-broke
 - **Don't rewrite the user's existing project** as part of this skill. This skill is for *new* scaffolds (and additive command/module modes), not migrations. Migrations are a different conversation.
 - **Tauri version**: the skill targets Tauri 2.x. If the user's environment somehow pins 1.x (legacy `tauri.conf.json` shape, `@tauri-apps/api@1`), stop and ask whether they want to upgrade — don't silently downgrade the patterns.
 - **Bundle identifier**: always reverse-DNS, always provided by the user (or taken from the namespace their other apps already use, per Step 2), never hardcoded. It cannot change after the app is in distribution (it's the OS-level identity for permissions, keychain entries, settings, and update channels).
-- **Updater**: only wire it if the user has, or commits to setting up, a JSON manifest at a known URL and has generated a signing key. Half-wired updaters silently fail in production.
+- **Updater**: only wire it if the user has, or commits to setting up, a JSON manifest at a known URL and has generated a signing key. Half-wired updaters silently fail in production. When you wire it, follow [`references/updater-and-e2e.md`](references/updater-and-e2e.md): keep `endpoints: []` and no `createUpdaterArtifacts` in the tracked config, inject both through `tauri build --config` in a release script, and prove it locally with a signed dummy artifact on 127.0.0.1 plus a one-byte-tampered negative test.
+- **Verifying UI in the running app (Windows)**: launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and drive or screenshot the webview over CDP at `http://[::1]:<port>` (IPv6). Webview-only screenshots, no desktop capture. Details and the window-picking trick are in [`references/updater-and-e2e.md`](references/updater-and-e2e.md).
 - **Icons**: a single high-res source PNG (1024×1024+) generates every platform-specific format via `npx @tauri-apps/cli icon <path>`. Don't ship the auto-generated placeholder as the real icon.
 - **Naming**: kebab-case for the project directory, Title Case for the `productName`, snake_case for the Rust crate (`{{app_name}}` in `Cargo.toml`), reverse-DNS for the bundle identifier. Mismatches in casing are a top source of "works locally, broken installer" bugs.
 - **Versions**: always quote the resolved versions before writing `Cargo.toml` / `package.json`. They are resolved at scaffold time, never hard-coded.
