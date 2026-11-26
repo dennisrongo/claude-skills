@@ -250,7 +250,7 @@ Every one of these is forbidden in generated code. Rationale for each is in [`re
 2. Ask the inputs per **Step 2**. Wait for answers.
 3. Generate, in this order:
    1. Root: `package.json`, `tsconfig.json`, `tsconfig.node.json`, `vite.config.ts`, `index.html`, `.gitignore`, `.env.example`, `README.md`, `.github/workflows/unit-tests.yml`.
-   2. Frontend: `src/main.tsx` (or `main.ts`), `src/App.tsx`, `src/tauriReady.ts`, `src/hooks/useTauriCommand.ts`, `src/styles.css`. Tailwind config + `postcss.config.js` only if the user chose Tailwind.
+   2. Frontend: `src/main.tsx` (or `main.ts`), `src/App.tsx`, `src/tauriReady.ts`, `src/hooks/useTauriCommand.ts`, `src/styles.css`. If the user chose Tailwind, it is v4 through `@tailwindcss/vite`: no `tailwind.config.js` or `postcss.config.js`. Theme with tokens per [`references/theming.md`](references/theming.md).
    3. `src-tauri/Cargo.toml` (with target-specific deps + release profile), `src-tauri/build.rs`, `src-tauri/tauri.conf.json`, `src-tauri/Info.plist`, `src-tauri/entitlements.plist`, `src-tauri/capabilities/default.json`.
    4. `src-tauri/icons/` — placeholder 1024×1024 PNG **only** if the user hasn't supplied one. Surface as TODO; tell them to run `npx @tauri-apps/cli icon icons/icon.png`.
    5. `src-tauri/src/main.rs`, `src-tauri/src/lib.rs`, `src-tauri/src/error/mod.rs`, `src-tauri/src/state/mod.rs`, `src-tauri/src/storage/mod.rs`, `src-tauri/src/commands/mod.rs` + `src-tauri/src/commands/system.rs`, `src-tauri/src/platform/{mod,traits,macos,windows,linux,wrappers}.rs`, `src-tauri/src/settings/{mod,defaults,storage,commands}.rs`.
@@ -335,7 +335,7 @@ Look these up at scaffold time — do not hand-paste versions:
 - `@tauri-apps/plugin-*` matching the wired Rust plugins
 - React stack only if chosen: `react`, `react-dom`, `@types/react`, `@types/react-dom`, `@vitejs/plugin-react`
 - `vite`, `typescript`
-- Tailwind only if chosen: `tailwindcss`, `postcss`, `autoprefixer`, `@fontsource/*` for any fonts used
+- Tailwind only if chosen: `tailwindcss` + `@tailwindcss/vite` (v4: no `postcss`/`autoprefixer`), `@fontsource/*` for any fonts used
 - `rimraf` (clean scripts)
 - `sharp` only if the user wants icon generation locally
 
@@ -353,6 +353,7 @@ grep -rn "localStorage.setItem\|sessionStorage.setItem" src/   # tokens/secrets 
 grep -n "\"devtools\": true" src-tauri/tauri.conf.json         # devtools enabled in release config
 grep -rn "std::fs::" src-tauri/src/commands/                   # raw fs in command bodies
 find src-tauri/src -name "*.backup" -o -name "*.orig" -o -name "*.temp"   # WIP artefacts
+awk '{ if (d==0 && $0 ~ /^(button|input|select|textarea|a)[ ,{:]/) print FILENAME":"NR": "$0; d+=gsub(/\{/,"{")-gsub(/\}/,"}") }' src/*.css 2>/dev/null   # unlayered element resets override Tailwind v4 utilities
 ```
 
 A hit means fix it and re-run the grep — never rationalize it away. Then the full checklist:
@@ -416,6 +417,7 @@ If any check fails, fix before reporting. Don't claim success with a known-broke
 - **Tauri version**: the skill targets Tauri 2.x. If the user's environment somehow pins 1.x (legacy `tauri.conf.json` shape, `@tauri-apps/api@1`), stop and ask whether they want to upgrade — don't silently downgrade the patterns.
 - **Bundle identifier**: always reverse-DNS, always provided by the user (or taken from the namespace their other apps already use, per Step 2), never hardcoded. It cannot change after the app is in distribution (it's the OS-level identity for permissions, keychain entries, settings, and update channels).
 - **Updater**: only wire it if the user has, or commits to setting up, a JSON manifest at a known URL and has generated a signing key. Half-wired updaters silently fail in production. When you wire it, follow [`references/updater-and-e2e.md`](references/updater-and-e2e.md): keep `endpoints: []` and no `createUpdaterArtifacts` in the tracked config, inject both through `tauri build --config` in a release script, and prove it locally with a signed dummy artifact on 127.0.0.1 plus a one-byte-tampered negative test.
+- **Theming / design polish**: follow [`references/theming.md`](references/theming.md). Colours are CSS-variable tokens (`:root` light, `.dark` dark) mapped once through `@theme inline`. Element resets go in `@layer base`, because an unlayered `button { color: inherit }` silently beats every Tailwind utility. The per-window theme is set before first paint from the Tauri window label, so fixed-theme overlays never flash. Check both themes in screenshots and check colours with `getComputedStyle`.
 - **Verifying UI in the running app (Windows)**: launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and drive or screenshot the webview over CDP at `http://[::1]:<port>` (IPv6). Webview-only screenshots, no desktop capture. Details and the window-picking trick are in [`references/updater-and-e2e.md`](references/updater-and-e2e.md).
 - **Icons**: a single high-res source PNG (1024×1024+) generates every platform-specific format via `npx @tauri-apps/cli icon <path>`. Don't ship the auto-generated placeholder as the real icon.
 - **Naming**: kebab-case for the project directory, Title Case for the `productName`, snake_case for the Rust crate (`{{app_name}}` in `Cargo.toml`), reverse-DNS for the bundle identifier. Mismatches in casing are a top source of "works locally, broken installer" bugs.
