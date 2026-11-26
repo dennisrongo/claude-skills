@@ -392,6 +392,20 @@ export function useTauriCommand<T = unknown>(options: UseCommandOptions<T>): Com
 
 **Why:** Every component would otherwise reinvent loading/error wrappers around `invoke()`, with subtle differences. One hook = one place to add retries, debouncing, logging, telemetry. Plus type safety — `T` flows through.
 
+### A log file users can send
+
+In a release build `windows_subsystem = "windows"` drops stdout, so without a file there is nothing for a user to send. Add a second `fmt` layer that writes to a file:
+
+- **Where:** `app.path().app_log_dir()`. That's `%LOCALAPPDATA%\<id>\logs` on Windows, `~/Library/Logs/<id>` on macOS (Console.app shows it) and `~/.local/share/<id>/logs` on Linux. It needs the `AppHandle`, so set up the subscriber first thing in `.setup()`. Anything logged before that goes only to the terminal.
+- **Rolling by age, not count:** one file a day, `<app>-YYYY-MM-DD.log` in local time. At startup and at each new day, delete the app's files whose date is 7 or more days old. `tracing-appender`'s `max_log_files(7)` keeps 7 *files*, which can stretch to months if the app is used once a week, and it has no size cap. A small `MakeWriter` of your own does both: a `Mutex` holding the day's `File` opened for append, the bytes written so far (seeded from the file's length, so restarts count), and a 5 MB daily cap that writes one "log full" note and then drops lines. `fmt` writes each event with one `write_all`, so you can count per event. Never return an error from the writer.
+- **Local timestamps:** a `FormatTime` with `chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f %:z")`, so the times match the file's local date. The default is UTC.
+- **Fixed filter for the file** (`"warn,<crate>=info"`), separate from `RUST_LOG`. A user's `RUST_LOG=debug` shouldn't put debug-level private data (dictation, document text) into a file they then send.
+- **Startup line:** version, build sha, OS and arch, so every report names its build.
+- **Panics:** `std::panic::set_hook` that logs `{panic}` plus `Backtrace::force_capture()` at error level, then calls the previous hook.
+- **Frontend errors:** a command (no `State`, so it works before setup) that takes a message, truncates it to a few KB and logs it with the window label. In the frontend, forward `error`, `unhandledrejection`, `console.error` (wrap it, and never call `console.error` from the forwarder) and failed user actions. Rate-limit it (about 30 a minute) so a render loop can't flood the log.
+- **UI:** a Logs row on the About page with the path and a "Show log file" button that reveals the newest file (`explorer /select,` via `raw_arg`, `open -R`). Add one line telling users to attach it to a report.
+- **Test** the writer with an injectable clock (`fn() -> NaiveDate`): old files deleted and unrelated files kept, a new file at midnight, the cap with its note, and a restart on a capped day staying under the cap.
+
 ### Replace the webview's right-click menu
 
 WebView2 and WKWebView show their browser menu on right-click in release builds too: Back, Refresh, Save as, Print, Inspect. Back and Refresh reload the app and drop unsaved state, and the menu tells users they're in a web page. Turn it off and offer the app's own menus instead.
