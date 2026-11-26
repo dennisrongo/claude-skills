@@ -63,6 +63,13 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 - `Page.captureScreenshot` (with `Emulation.setDeviceMetricsOverride` for a fixed size)
   captures **only the webview**. That avoids full-desktop captures and other windows leaking
   into the shot. Don't keep or share shots that show tokens: MCP or remote URLs with a bearer.
+- **Global hotkeys and the clipboard** can be checked without touching the real keyboard:
+  `powershell -Command "Set-Clipboard 'before'; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^%c'); Start-Sleep -m 500; Get-Clipboard"`
+  sends Ctrl+Alt+C to whatever window is in front (not the app), so it proves the hotkey works
+  from another app. Seed the clipboard first so a stale value can't pass the check.
+- **Driving an MCP or HTTP API with a bearer token**: put the request in a small script that
+  reads the token from the app-data file itself, so the token never appears in a command line
+  or in output.
 - Back up the app-data settings first and restore them afterwards. First-run flags set while
   testing would otherwise hide onboarding from the user.
 
@@ -86,3 +93,9 @@ crate, on every build. Projects without git yet are the common case.
 
 `node --test <dir>/` fails on Node 22 ("Cannot find module"). List the test files explicitly
 in the npm script.
+
+Pure frontend helpers (formatters, parsers) can be tested without adding Vitest: Node 22.18+
+strips TypeScript types, so a `*.test.mjs` next to the helper can
+`import { fn } from "./helper.ts"` and run under `node --test`. Use `.mjs`, not `.test.ts`, so
+`tsc` (whose `types` usually lack `node`) never type-checks it; this needs
+`allowImportingTsExtensions` only if a `.ts` file imports another with the extension.
