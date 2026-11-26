@@ -214,6 +214,7 @@ Full templates are in [`references/templates/`](references/templates/). The full
 - **Preview when unfocused, edit when focused**: render the backend parser's output with source line numbers and map clicks to text offsets in a pure, tested module, keeping both views mounted so undo history survives. See [`references/preview-edit.md`](references/preview-edit.md).
 - **Folders for the user's documents** are real subfolders, with the order inside one in front matter. For HTML5 drag and drop in a webview, set `"dragDropEnabled": false` on that window and stop files dropped elsewhere from opening in it. See the "Folders inside the folder" section of [`references/user-documents.md`](references/user-documents.md).
 - **An AI chat that edits the user's document** runs the user's own Claude Code / Codex CLI (off by default, opt in from Settings) on a private copy of the document and syncs its edits back live, with undo, stop and per-provider sessions. See [`references/ai-cli-assistant.md`](references/ai-cli-assistant.md).
+- **The app's own right-click menus.** Turn off the webview's browser menu (Back, Refresh, Inspect) in every window with one `document` `contextmenu` listener that `preventDefault`s whatever no component handled. Give rows real menus (rename, move, delete, show in Explorer/Finder), and give text fields Cut/Copy/Paste/Select all, with Paste reading the clipboard through a Rust command. See "Replace the webview's right-click menu" in [`references/good-patterns.md`](references/good-patterns.md).
 - **Dock reopen on macOS**: if closing the main window hides it to the tray, handle `RunEvent::Reopen` (macOS-only variant, so it lives in `platform/`) to show it again.
 - **GitHub Actions cross-platform matrix** that runs `cargo test` on macOS, Windows, and Ubuntu. Ubuntu needs `libgtk-3-dev libayatana-appindicator3-dev pkg-config`.
 - **`tauri.conf.json` `windows[].devtools: false`** (or omitted — Tauri defaults to off in release). DevTools should be opened from a build-time feature flag, not the production config.
@@ -253,6 +254,8 @@ Every one of these is forbidden in generated code. Rationale for each is in [`re
 - ❌ `app.state::<T>()` in a sync command body or a helper it calls. See the Keep entry on managed state: it aborts the app when a window calls in before setup has managed `T`.
 - ❌ A `markdown.ts` next to a `Markdown.tsx` (or any two files differing only in case). Windows and macOS file systems are case-insensitive, so TypeScript reports TS1261 and imports resolve to the wrong file.
 - ❌ HTML5 drag and drop in a window left at the default `dragDropEnabled: true`. On Windows, WebView2 hands the drag to Tauri's native file drop, and the page's `dragover`/`drop` handlers never fire.
+- ❌ The webview's default right-click menu left on. Its Back and Refresh reload the app and lose unsaved work, and Inspect shows in release builds.
+- ❌ `Command::new("explorer").arg(format!("/select,{path}"))` on Windows. Rust quotes the whole argument and Explorer then opens the default folder. Use `CommandExt::raw_arg`.
 - ❌ `.env` committed to git. Only `.env.example` is tracked; `.env` is in `.gitignore`.
 
 ## Operating-mode playbooks
@@ -381,6 +384,7 @@ A hit means fix it and re-run the grep — never rationalize it away. Then the f
 - [ ] `tauri.conf.json` `identifier` is not empty and matches what the user provided — not a generic `com.example.*`.
 - [ ] `tauri.conf.json` `plugins.updater.pubkey` is **empty / removed** unless the user pasted a real one. Never invent a pubkey.
 - [ ] `tauri.conf.json` `app.windows[].devtools` is `false` (or omitted).
+- [ ] Right-clicking anywhere in every window shows no browser menu (Back, Refresh, Inspect), only the app's own.
 - [ ] If the updater is wired: `bundle.createUpdaterArtifacts` and the endpoint are **not** in the tracked `tauri.conf.json` (release script injects them), a plain `tauri build --debug` succeeds with no `TAURI_SIGNING_PRIVATE_KEY` set, and the local signed-artifact check (including the tampered-byte rejection) was run.
 - [ ] `build.rs` `rerun-if-changed` lines for git paths are guarded with `exists()`, so builds without `.git` don't rerun every time.
 - [ ] `capabilities/default.json` has granular permission scopes — no blanket allows beyond `core:default`.

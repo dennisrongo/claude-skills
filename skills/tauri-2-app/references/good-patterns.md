@@ -392,6 +392,39 @@ export function useTauriCommand<T = unknown>(options: UseCommandOptions<T>): Com
 
 **Why:** Every component would otherwise reinvent loading/error wrappers around `invoke()`, with subtle differences. One hook = one place to add retries, debouncing, logging, telemetry. Plus type safety — `T` flows through.
 
+### Replace the webview's right-click menu
+
+WebView2 and WKWebView show their browser menu on right-click in release builds too: Back, Refresh, Save as, Print, Inspect. Back and Refresh reload the app and drop unsaved state, and the menu tells users they're in a web page. Turn it off and offer the app's own menus instead.
+
+- One provider at the root of every window adds a `document` `contextmenu` listener. React's handlers run first (they're on the root element), so the listener checks `e.defaultPrevented`: if a component already opened its own menu, do nothing; otherwise `preventDefault()` and show a fallback.
+- Fallback: in a text `input` or `textarea`, Cut, Copy, Paste and Select all. Where text is selected, Copy. Anywhere else, nothing.
+- Cut and Copy: `document.execCommand("cut" | "copy")` on the focused field. Paste: `document.execCommand("insertText", false, text)`, which keeps the field's undo history and fires React's `onChange`. Get the text from a Rust command (`tauri-plugin-clipboard-manager`, `app.clipboard().read_text()`). The page can't read the clipboard without a permission prompt, and a command needs no JS capability.
+- Work out whether Cut and Copy are enabled when the menu opens, from `selectionStart`/`selectionEnd`. In Chromium, a right-click outside the selection moves the caret first, so they're correctly off then. When testing, right-click on the selected text.
+- App menus: a component's `onContextMenu` calls a shared `open(e, label, items)`. Draw one popup in a portal with `position: fixed`, clamp it to the window, and let it flip up near the bottom. Focus the first item and handle arrows, Home/End, Esc and Tab, then give focus back. Close it on outside `mousedown` (bubble phase on `document`, so a "…" toggle button can stop it), on resize, on window blur, and on scroll unless the scroll is inside the menu. Highlight the row while its menu is open.
+- A submenu (Move to › folders) works better in a narrow sidebar as a page that replaces the items, with a Back row (Esc and ← go back), than as a flyout. Focus the current choice when it opens, and the item that opened it on Back.
+- The Menu key and Shift+F10 also fire `contextmenu`, sometimes at 0,0. Anchor the menu to the element's rect then.
+- Run side effects (focus, callbacks) in the close handler, never inside a `setState` updater: StrictMode runs updaters twice.
+- Prompter-style windows with nothing to offer just get the suppression.
+
+"Show in Explorer / Finder" for a file the app manages:
+
+```rust
+// platform/mod.rs
+#[cfg(windows)]
+pub fn reveal(path: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    // `.arg()` quotes the whole `/select,<path>` argument, and explorer then ignores it.
+    Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.display())).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+#[cfg(target_os = "macos")]
+pub fn reveal(path: &Path) -> Result<(), String> {
+    Command::new("open").arg("-R").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+// Linux file managers have no common "select this file": open the parent folder.
+```
+
+Test over CDP with real input, not synthetic events: `Input.dispatchMouseEvent` with `button: "right"` (pressed and released) fires a trusted `contextmenu`. Check `defaultPrevented` in a `document` listener, and click menu items with real mouse events too, since `execCommand("copy")` needs user activation. Save the clipboard through the Rust command before testing Copy or Cut, and put it back afterwards.
+
 ### `isTauriReady()` guard
 
 ```ts
