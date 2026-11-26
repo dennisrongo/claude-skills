@@ -23,7 +23,7 @@ Notes from moving a teleprompter's scripts out of one app-data JSON file and int
 - Read leniently: strip a UTF-8 BOM and turn CRLF into LF. Files from Windows editors and phones have both.
 - Write atomically to `name.md.tmp`, then rename it over the target. A sync client or the rescan must never see a half-written file.
 - When the title changes, rename the file first. Windows and macOS file systems ignore case, so a case-only rename (`intro.md` to `Intro.md`) has to compare names without case and must not be treated as a clash.
-- Delete to the Recycle Bin or Trash with the `trash` crate. A user who deletes a document in an app expects to get it back. Tests construct the store with `use_trash = false`, so they don't fill the real Trash.
+- Delete to the Recycle Bin or Trash with the `trash` crate. A user who deletes a document in an app expects to get it back. Tests construct the store with `use_trash = false`, so they don't fill the real Trash. On macOS, call it through `TrashContext` with `set_delete_method(DeleteMethod::NsFileManager)` (from `trash::macos::TrashContextExtMacos`), and put that in `platform/`. The crate's default scripts Finder through AppleScript, which needs an Automation permission (`NSAppleEventsUsageDescription`) the app doesn't otherwise want. Without it the delete fails or prompts unexpectedly. Prove it on a real Mac with an `#[ignore]` test that trashes a temp file (`cargo test -- --ignored trash`).
 
 ## Moving the folder
 

@@ -379,6 +379,27 @@ function MyComponent() {
 
 **Fix:** Only `.env.example` is committed (keys only, no values). `.env` is in `.gitignore`. If `.env` was ever committed, rotate the secrets immediately — git history retains them even after deletion.
 
+## `window.confirm` / `alert` / `prompt` for destructive actions
+
+**Symptom:**
+
+```tsx
+<IconButton icon="trash" onClick={() => confirm(`Delete "${title}"?`) && run(() => api.deleteScript(id))} />
+```
+
+**Why it's bad:** Tauri's webviews don't reliably show the browser's built-in dialogs. On macOS, WKWebView returns `false` from `confirm()` without showing anything, so the delete never runs and the user reports "delete doesn't work". On Windows the native dialog looks foreign and ignores the app theme.
+
+**Fix:** Use an in-app confirmation modal behind a promise hook (`const ok = await confirm({ title, message, confirmLabel: "Delete", destructive: true })`), provided once at the root of the editor window. Rules:
+
+- The confirm button names the action ("Delete", "Rotate tokens", "Move scripts"), never "OK".
+- Destructive actions get a solid red button.
+- Cancel has initial focus, so a stray Enter never confirms. Esc and a backdrop click cancel.
+- Say what happens and how to undo it ("Its file moves to the Recycle Bin", using "Trash" on macOS and Linux).
+- Ask before anything that deletes, invalidates credentials, or moves the user's files. Don't ask before actions the user can undo with one click.
+- Grep for `confirm(`, `alert(` and `prompt(` before shipping.
+
+Agents acting through MCP don't get the dialog: the confirmation belongs to the UI, not the engine.
+
 ## Silent error swallowing
 
 **Symptom:**
