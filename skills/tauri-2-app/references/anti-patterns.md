@@ -400,6 +400,14 @@ function MyComponent() {
 
 Agents acting through MCP don't get the dialog: the confirmation belongs to the UI, not the engine.
 
+## A status badge driven by a proxy
+
+**Symptom:** a "Live" badge on a list item shows whenever the item is *loaded* (`id === playback.scriptId`), so it stays "Live" after the window showing it is hidden.
+
+**Why it's bad:** users read a status word literally. If it never changes, it's noise. If it's wrong, it's a bug report ("it always says live, even with the teleprompter closed").
+
+**Fix:** derive the badge from the real state the backend already publishes, here window visibility and playing, and give each state its own word and weight: grey **Loaded** (ready, hidden), accent **Showing** (visible, paused), accent with a pulsing dot **Live** (visible and running). Put the meaning in a tooltip. Make sure every way of hiding (Esc, hotkey, tray, an agent) goes through the one command that publishes the state.
+
 ## Silent error swallowing
 
 **Symptom:**
