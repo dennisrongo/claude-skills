@@ -81,6 +81,17 @@ The transparent overlay must not get the canvas background: `html:not(.overlay-w
 - **Settings pages that switch sections** shift sideways when one section scrolls and the next doesn't. Put `scrollbar-gutter: stable` (`[scrollbar-gutter:stable]`) on the scroll container.
 - A dark app icon vanishes on a dark sidebar. Give it `dark:ring-1 dark:ring-line2`.
 
+## See-through overlay windows
+
+For a transparent window (`"transparent": true`, plus `macOSPrivateApi` on macOS) whose background alpha the user controls:
+
+- Let the alpha go to 0. A floor like 10% looks arbitrary, and "only the words" is what people asking for transparency usually want.
+- Keep text readable over any screen by driving a CSS variable from the alpha. For example `--legibility = clamp((0.85 - alpha) / 0.6, 0, 1)`, set inline on the root, then scale a stacked dark `text-shadow` (1-2px outlines plus a soft 14px glow) by it. Raise dim secondary text and give chips a dark backing with the same variable. On a solid background everything looks exactly as before.
+- Give the hover toolbar its own near-solid background, because it sits on whatever is behind the window.
+- Put the control where the user is looking: a slider on the overlay's hover bar and keys (`[` / `]`), not only in Settings. Add an MCP or IPC setter if agents drive the app.
+
+**Test legibility without capturing the real desktop**, which is often hidden from capture anyway when content protection is on. Over CDP, prepend a `position:fixed; inset:0; z-index:-1` element to the overlay's `<body>` that mimics a busy screen (light code editor, then dark), screenshot the overlay webview at 0% and around 25%, then remove it. Light backgrounds are the worst case for white prompter text.
+
 ## Verifying both themes
 
 Drive the real app over CDP (see [`updater-and-e2e.md`](updater-and-e2e.md)). Toggle `document.documentElement.classList` between `dark` and light, screenshot each screen in both, and pick the window by its Tauri label (`window.__TAURI_INTERNALS__.metadata.currentWindow.label`) so overlay windows can be captured too. Skip screens that show secrets, such as access tokens.
