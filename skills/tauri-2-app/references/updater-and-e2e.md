@@ -34,6 +34,14 @@ Lessons from shipping `tauri-plugin-updater` and first-run setup in a real Tauri
   `.sig`. When two machines build, merge platforms into one manifest only when versions match;
   unit-test that merge with `node --test`.
 - Tell the user to **back up the private key**. Losing it strands every installed copy.
+- **A website that sells or offers the app** needs its own manifest. `latest.json` lists updater
+  artifacts (`.app.tar.gz`), not installers. Have the same release step copy the installers
+  (`bundle/dmg/<App>_<ver>_<aarch64|x64>.dmg`, `bundle/nsis/<App>_<ver>_x64-setup.exe`) into
+  `release/<version>/` and write `downloads.json`:
+  `{ version, pub_date, notes, files: { "<platform>": { url: "<version>/<escaped name>", size } } }`.
+  Relative URLs let the site resolve them under one configured base and reject anything outside
+  it. Merge across machines with the same same-version rule, skip installers whose name lacks
+  `_<version>_` (stale builds sit in the bundle folder), and upload both manifests last.
 
 ## Proving the updater works, locally, without installing
 
@@ -64,6 +72,20 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 - `Page.captureScreenshot` (with `Emulation.setDeviceMetricsOverride` for a fixed size)
   captures **only the webview**. That avoids full-desktop captures and other windows leaking
   into the shot. Don't keep or share shots that show tokens: MCP or remote URLs with a bearer.
+- **Marketing screenshots** (for a landing page) come from the same CDP session:
+  - `Emulation.setDeviceMetricsOverride` with `deviceScaleFactor: 2` at 1280×800 gives crisp
+    2560×1600 shots. **Overrides last only for one CDP connection**, so set the metrics and
+    capture in the same script run.
+  - Changing the metrics resizes the page, which closes open menus. Open a context menu with a
+    trusted right-click (`Input.dispatchMouseEvent` pressed and released with `button: "right"`)
+    **after** the override, in the same session, then capture.
+  - For a transparent overlay window, `Emulation.setDefaultBackgroundColorOverride` with alpha 0
+    captures it with real transparency. Composite it onto a wallpaper (PIL) to show "it floats
+    over your screen" without capturing the real desktop.
+  - Seed demo content through `__TAURI_INTERNALS__.invoke` (create folders and documents) after
+    moving the user's real data file aside, and restore it afterwards (`cmp` against the backup).
+    Avoid screens that show tokens or paths with the user's name, and don't let the hero and a
+    gallery image show the same view; crop a panel instead.
 - **Global hotkeys and the clipboard** can be checked without touching the real keyboard:
   `powershell -Command "Set-Clipboard 'before'; Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('^%c'); Start-Sleep -m 500; Get-Clipboard"`
   sends Ctrl+Alt+C to whatever window is in front (not the app), so it proves the hotkey works
