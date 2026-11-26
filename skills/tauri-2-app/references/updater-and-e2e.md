@@ -71,6 +71,7 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 - **Driving an MCP or HTTP API with a bearer token**: put the request in a small script that
   reads the token from the app-data file itself, so the token never appears in a command line
   or in output.
+- **Native dialogs** (folder and file pickers) are Win32 windows CDP can't reach. Start the command from CDP without awaiting it, then fill and click the dialog with user32 calls from PowerShell. See [`user-documents.md`](user-documents.md#driving-the-native-folder-dialog-in-an-e2e-run-windows).
 - Back up the app-data settings first and restore them afterwards. First-run flags set while
   testing would otherwise hide onboarding from the user.
 

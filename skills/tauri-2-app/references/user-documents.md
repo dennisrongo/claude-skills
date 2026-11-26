@@ -1,0 +1,57 @@
+# User documents as files in a folder the user picks
+
+Notes from moving a teleprompter's scripts out of one app-data JSON file and into one Markdown file per script, in a folder that defaults to the OS Documents folder and can be changed in Settings. The same pattern fits any app whose data is the user's own writing: notes, scripts, snippets, prompts.
+
+## Where the folder goes by default
+
+- Use `app.path().document_dir()` joined with the product name (`Documents/Teleprompt`). That gives `C:\Users\<you>\Documents` on Windows, `~/Documents` on macOS and the XDG Documents folder on Linux. Don't hand-build the path from `HOME`. Windows users often have Documents redirected to OneDrive, and `document_dir()` follows that.
+- Fall back to `app_data_dir()/Scripts` only when `document_dir()` fails.
+- Keep settings, keys and caches in app data. Only the user's documents go to Documents.
+- macOS: add `NSDocumentsFolderUsageDescription` to `Info.plist`. A sandboxed build or a fresh macOS will otherwise prompt with no explanation, or deny access.
+
+## The store
+
+- Keep one entry per file, holding the path, mtime and length, the parsed document, and any extra front-matter lines. Rescan on a timer (every 2 s is enough). Re-read only files whose mtime or length changed, and return the ids that changed so the engine can emit one event per id. A file watcher crate adds little over this and misbehaves on network and sync folders.
+- The file name comes from the title, sanitized for every OS, not only the one you're on:
+  - `:` becomes ` -`, and `/ \ |` become `-`.
+  - Drop `< > " ? *` and control characters, and trailing dots and spaces.
+  - Cap the name at about 120 characters.
+  - Rename reserved names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`), with or without an extension.
+  - On a clash, add ` 2`, ` 3`, and so on.
+- Front matter holds a stable `id:` and the exact `title:` as a JSON-quoted string, since the file name loses characters. Keep any other front-matter lines as they are. Other apps (Obsidian, iA Writer) add their own, and rewriting them loses the user's data.
+- A dropped-in file has no front matter, so take its title from the file stem. If the stem no longer matches the stored title, the user renamed the file in Finder or Explorer: the stem wins. If two files carry the same `id:` (a copy-paste of a file), give the second a derived id, such as a hash of its file name, rather than letting it shadow the first.
+- Read leniently: strip a UTF-8 BOM and turn CRLF into LF. Files from Windows editors and phones have both.
+- Write atomically to `name.md.tmp`, then rename it over the target. A sync client or the rescan must never see a half-written file.
+- When the title changes, rename the file first. Windows and macOS file systems ignore case, so a case-only rename (`intro.md` to `Intro.md`) has to compare names without case and must not be treated as a clash.
+- Delete to the Recycle Bin or Trash with the `trash` crate. A user who deletes a document in an app expects to get it back. Tests construct the store with `use_trash = false`, so they don't fill the real Trash.
+
+## Moving the folder
+
+- Change the folder only through its own command (`set_scripts_folder`). A general `save_settings` must keep the previous value. Otherwise a stale settings object from the frontend, or an agent's settings tool, silently points the app somewhere else without moving any files.
+- Store `None` when the chosen folder equals the default, so the default keeps following the OS (a later OneDrive redirect, for example).
+- Move the files in this order: copy every file, then remove the originals, then rescan the new folder. If any copy fails, delete the copies already made and keep the old folder. Never leave the user's documents split across two folders.
+- The picker runs in Rust: `tauri-plugin-dialog`'s `app.dialog().file().set_title(..).set_directory(current).set_parent(&main_window).blocking_pick_folder()` inside `spawn_blocking`, then `FilePath::into_path()`. The frontend just invokes `choose_scripts_folder` and gets the new folder back, so no `dialog:` permission goes into any capability file. Register the plugin with `.plugin(tauri_plugin_dialog::init())` all the same.
+- Show the folder in Settings with Change…, Show in Explorer or Finder (wording per OS), and "Use the default" when the folder is custom. Show a warning when the folder doesn't exist (an unplugged drive). Also report the folder in the agent tools' script list, so an agent knows where the files are.
+
+## Migrating from a JSON store
+
+- On first launch, if the old `scripts.json` exists, write each entry as a file and set each file's mtime from the entry's `updatedAt` with `File::set_modified` (std, Rust 1.75+), so "recently edited" ordering survives. Then rename the old file to `scripts.json.imported` rather than deleting it.
+- Unit-test it: an old file goes in, the files come out, and a second launch doesn't import again.
+- **Live testing touches real data.** Starting a dev build of the app on the developer's own machine runs the migration against their real app-data folder and writes into their real Documents folder. Back up `settings.json` and `scripts.json` first. Afterwards:
+  - Restore both files and check them with `cmp`.
+  - Delete `scripts.json.imported`.
+  - Remove the Documents subfolder if it didn't exist before the test.
+  - Tell the user about anything the test sent to the Recycle Bin.
+
+## Driving the native folder dialog in an e2e run (Windows)
+
+The dialog is an ordinary Win32 `#32770` window, owned by the Tauri window and titled with whatever `set_title` was given. CDP can't see it.
+
+- Start the pick from CDP without awaiting it: `window.__fp = __TAURI_INTERNALS__.invoke('choose_scripts_folder')`. Then drive the dialog from PowerShell, and read the result later by racing `window.__fp` against a short timeout.
+- Use plain user32 through `Add-Type`, not UIAutomation:
+  - `FindWindow('#32770', '<title>')`.
+  - `EnumChildWindows` to find the `Edit` that is a direct child of the dialog. That's the "Folder:" field.
+  - `SendMessage(WM_SETTEXT)` with the full path, then `PostMessage(BM_CLICK)` on the `Button` titled `Select Folder`.
+- Declare `SendMessage` with `CharSet=CharSet.Unicode`. Without it, the ANSI version receives the UTF-16 string and the field gets only its first letter. The dialog then shows a "Path does not exist" task dialog, with the same title and an `OK` button you have to dismiss.
+- `AutomationElement.RootElement.FindAll(...)` across the whole desktop hung for minutes in a busy session. Use `AutomationElement.FromHandle(hwnd)` only to read a message box's text (its `DirectUIHWND` text isn't visible to `GetWindowText`). `TreeScope` needs `Add-Type -AssemblyName UIAutomationTypes` as well as `UIAutomationClient`.
+- `SendKeys` (Alt+D, then type the path) is unreliable: the dialog often isn't the foreground window, and the keys go to another app.
