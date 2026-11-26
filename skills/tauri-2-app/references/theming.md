@@ -48,6 +48,8 @@ silently overrides `text-on-accent`, `text-fg2`, `text-err`, `text-helper` and `
 
 When you move resets into a layer, re-check every screen: classes the reset used to mask (here, a forgotten `font-mono` on the editor textarea) suddenly take effect.
 
+The flip side: the unlayered `:focus-visible { box-shadow: … }` ring also beats `focus-visible:shadow-none` on elements that must not show it (a full-height editor textarea, a scroll container that takes focus), and you get a coloured frame around the whole editor. Use Tailwind's important modifier there: `focus-visible:shadow-none!`.
+
 Verify with the computed style, not by eye: `getComputedStyle(button).color` must match the token.
 
 ## Bundled fonts
