@@ -53,8 +53,9 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 ## Driving and screenshotting the webview (Windows)
 
 - Launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. WebView2
-  then serves the Chrome DevTools Protocol, **on `[::1]`, not 127.0.0.1**:
-  `http://[::1]:9333/json`.
+  then serves the Chrome DevTools Protocol on `[::1]` or on `127.0.0.1` (both have been seen;
+  try both): `http://[::1]:9333/json`. If `netstat` shows the port LISTENING under a PID that
+  no longer exists (a ghost socket from a killed run), use another port rather than fighting it.
 - Every window shows up as a `page` with the same title. Pick the window by evaluating
   `window.__TAURI_INTERNALS__.metadata.currentWindow.label`.
 - `Runtime.evaluate` drives the UI: click buttons by their text, read `innerText`. Call
