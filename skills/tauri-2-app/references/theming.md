@@ -50,6 +50,18 @@ When you move resets into a layer, re-check every screen: classes the reset used
 
 Verify with the computed style, not by eye: `getComputedStyle(button).color` must match the token.
 
+## Bundled fonts
+
+A desktop app shouldn't depend on system fonts or a font CDN. Segoe UI and SF look different, and a CDN breaks offline. Bundle the fonts as npm packages so Vite copies the `woff2` files into `dist`:
+
+- Use the `@fontsource-variable/*` packages, which are OFL-licensed: `inter`, `jetbrains-mono` and `source-serif-4` make a premium-looking set for UI, code and serif. Import the variable CSS once from a `fonts.ts` in `main.tsx`. For Inter and Source Serif 4, import `opsz.css` plus `opsz-italic.css`: the optical-size axis gives large text the tighter display cut and 13px UI text the roomier text cut, automatically. The family names carry a ` Variable` suffix (`"Inter Variable"`).
+- Keep the stacks in one exported constant (`FONT_STACKS`), and mirror it in the `@theme` `--font-sans` / `--font-serif` / `--font-mono` tokens, with system fonts as the fallback.
+- The full set of subsets is about 1.8 MB. Each window loads only the unicode ranges its text uses.
+- **Re-measure when fonts load.** Anything that measures rendered text (scroll positions, word offsets, virtualized rows) may measure the fallback font first. Add a counter bumped by `document.fonts.ready` and `document.fonts` `loadingdone` to the layout key.
+- Credit the fonts and the SIL Open Font License on the About page.
+- Show a font picker's options in their own typeface. Give the segmented control's option type an optional `style` field.
+- Check in the running app with `document.fonts.check('13px "Inter Variable"')`. A face that isn't used anywhere on the page yet reports `false` until something renders with it.
+
 ## Theme before first paint, per window
 
 All windows load the same `index.html`, so pick the theme in an inline `<head>` script **before** React mounts. That avoids a white flash, and the script can read the Tauri window label:
