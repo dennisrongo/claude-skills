@@ -42,6 +42,8 @@ Lessons from shipping `tauri-plugin-updater` and first-run setup in a real Tauri
   Relative URLs let the site resolve them under one configured base and reject anything outside
   it. Merge across machines with the same same-version rule, skip installers whose name lacks
   `_<version>_` (stale builds sit in the bundle folder), and upload both manifests last.
+- Ignore the output folder as `/release/`, not `release/`: the unanchored pattern also hides
+  `scripts/release/`, and the release scripts never reach git (it happened; nothing warns).
 
 ## Proving the updater works, locally, without installing
 

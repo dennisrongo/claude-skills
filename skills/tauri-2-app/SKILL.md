@@ -391,6 +391,7 @@ A hit means fix it and re-run the grep — never rationalize it away. Then the f
 - [ ] `capabilities/default.json` has granular permission scopes — no blanket allows beyond `core:default`.
 - [ ] `Info.plist` has a usage description for every permission the generated code requests.
 - [ ] `.gitignore` includes `src-tauri/target/`, `dist/`, `node_modules/`, `.env`, `*.backup`, `*.orig`, `*.temp`.
+- [ ] A release output folder is ignored as `/release/` (anchored). A bare `release/` also matches `scripts/release/` and silently keeps the release scripts out of git; check with `git check-ignore -v scripts/release/<file>` (no output means tracked).
 - [ ] No `.backup` / `.orig` / `.temp` files exist anywhere under `src-tauri/src/`.
 - [ ] No `cfg!(target_os = "...")` appears in `src-tauri/src/commands/**` or `src-tauri/src/<domain>/**` — only in `src-tauri/src/platform/**`.
 - [ ] No `localStorage.setItem("token"` / `sessionStorage.setItem("token"` in `src/`.
