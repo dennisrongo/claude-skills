@@ -60,7 +60,7 @@ The user does **not** want hard-coded Cargo / npm versions baked into the skill.
 For `scaffold-app`, use `AskUserQuestion` to collect:
 
 - **App name** (kebab-case for the directory; the productName in `tauri.conf.json` can be Title Case).
-- **Bundle identifier** in reverse-DNS form (e.g. `com.example.myapp`) — **must come from the user**, never hardcoded. This goes in `tauri.conf.json` `identifier` and the macOS `Info.plist` `CFBundleIdentifier`.
+- **Bundle identifier** in reverse-DNS form (e.g. `com.example.myapp`) — **must come from the user**, never hardcoded. This goes in `tauri.conf.json` `identifier` and the macOS `Info.plist` `CFBundleIdentifier`. Before asking, look up the namespace the user already ships under: their memory / CLAUDE.md, and the `identifier` in `tauri.conf.json` of their sibling apps (especially any app they named as the model to follow). If every app shares a prefix (e.g. `com.<publisher>.<app-name>`), offer `<that prefix>.<app-name>` as the recommended option. Never invent a `com.<personal-name>.*` ID — the publisher namespace is usually not the person's name.
 - **Frontend flavor**: React + Tailwind, React (no Tailwind), vanilla TypeScript, or "I'll wire it up myself".
 - **Plugins to wire**: opener, notification, dialog, fs, global-shortcut, single-instance, updater, process. Default-ON: `opener`, `dialog`, `fs`, `single-instance`. Updater is OFF by default — only wire it if the user has (or will have) a manifest URL.
 - **Tray icon** (yes/no). If yes, generate a minimal tray with Show/Hide/Quit.
@@ -408,7 +408,7 @@ If any check fails, fix before reporting. Don't claim success with a known-broke
 - **Don't over-engineer**. Don't add Redux/Zustand/MobX on the frontend, Diesel/SQLx on the backend, gRPC, OpenTelemetry, Sentry, or a state-machine library unless the user asks. The default scaffold is intentionally lean.
 - **Don't rewrite the user's existing project** as part of this skill. This skill is for *new* scaffolds (and additive command/module modes), not migrations. Migrations are a different conversation.
 - **Tauri version**: the skill targets Tauri 2.x. If the user's environment somehow pins 1.x (legacy `tauri.conf.json` shape, `@tauri-apps/api@1`), stop and ask whether they want to upgrade — don't silently downgrade the patterns.
-- **Bundle identifier**: always reverse-DNS, always provided by the user, never hardcoded. It cannot change after the app is in distribution (it's the OS-level identity for permissions, keychain entries, settings, and update channels).
+- **Bundle identifier**: always reverse-DNS, always provided by the user (or taken from the namespace their other apps already use, per Step 2), never hardcoded. It cannot change after the app is in distribution (it's the OS-level identity for permissions, keychain entries, settings, and update channels).
 - **Updater**: only wire it if the user has, or commits to setting up, a JSON manifest at a known URL and has generated a signing key. Half-wired updaters silently fail in production.
 - **Icons**: a single high-res source PNG (1024×1024+) generates every platform-specific format via `npx @tauri-apps/cli icon <path>`. Don't ship the auto-generated placeholder as the real icon.
 - **Naming**: kebab-case for the project directory, Title Case for the `productName`, snake_case for the Rust crate (`{{app_name}}` in `Cargo.toml`), reverse-DNS for the bundle identifier. Mismatches in casing are a top source of "works locally, broken installer" bugs.
