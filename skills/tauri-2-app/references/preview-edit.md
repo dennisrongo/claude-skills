@@ -23,3 +23,12 @@ The preview renders the backend parser's output (a `preview_script(body)` comman
 - Formatting buttons used in preview enter edit with the remembered selection first.
 - Put the horizontal padding on the scroll container itself in both views. A percentage padding on an inner div resolves against a width without the scrollbar, and the two views end up a few pixels apart.
 - A new document opens straight into edit with its starter line selected.
+
+## A media editor's filmstrip: select without switching
+
+This comes from photocull's photo editor. It applies to any editor with a strip of items beside one active item.
+
+- A plain click in the strip makes the item active.
+- Ctrl/⌘-click and Shift-click only change the selection; the active item stays the same.
+- If modifier clicks also switch the active item, "Copy edits to selected" copies from whichever photo was clicked last. The copy then goes the wrong way and overwrites the edit the user meant to copy.
+- The grid can keep "click moves the cursor" behaviour, because nothing in the grid reads the active item as a source.

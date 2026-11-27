@@ -257,6 +257,7 @@ Every one of these is forbidden in generated code. Rationale for each is in [`re
 - ❌ HTML5 drag and drop in a window left at the default `dragDropEnabled: true`. On Windows, WebView2 hands the drag to Tauri's native file drop, and the page's `dragover`/`drop` handlers never fire.
 - ❌ The webview's default right-click menu left on. Its Back and Refresh reload the app and lose unsaved work, and Inspect shows in release builds.
 - ❌ `Command::new("explorer").arg(format!("/select,{path}"))` on Windows. Rust quotes the whole argument and Explorer then opens the default folder. Use `CommandExt::raw_arg`.
+- ❌ `scrollIntoView` in an app shell, or a shell whose root can scroll. It scrolls the document and pushes the toolbar out of the window. The root and `main` get `overflow-hidden`, flex view roots get `min-h-0 min-w-0`, and only the view's container scrolls. See "`scrollIntoView` in an app shell" in [`references/anti-patterns.md`](references/anti-patterns.md).
 - ❌ `.env` committed to git. Only `.env.example` is tracked; `.env` is in `.gitignore`.
 
 ## Operating-mode playbooks
@@ -386,6 +387,8 @@ A hit means fix it and re-run the grep — never rationalize it away. Then the f
 - [ ] `tauri.conf.json` `plugins.updater.pubkey` is **empty / removed** unless the user pasted a real one. Never invent a pubkey.
 - [ ] `tauri.conf.json` `app.windows[].devtools` is `false` (or omitted).
 - [ ] Right-clicking anywhere in every window shows no browser menu (Back, Refresh, Inspect), only the app's own.
+- [ ] Holding the arrow keys through a long list or grid leaves `document.scrollingElement.scrollTop` at 0. The toolbar stays in view, and no row is wider than the window.
+- [ ] If the Tauri crate path-depends on a parent crate: touching a frontend file during `tauri dev` hot-reloads the page without restarting the app.
 - [ ] If the updater is wired: `bundle.createUpdaterArtifacts` and the endpoint are **not** in the tracked `tauri.conf.json` (release script injects them), a plain `tauri build --debug` succeeds with no `TAURI_SIGNING_PRIVATE_KEY` set, and the local signed-artifact check (including the tampered-byte rejection) was run.
 - [ ] `build.rs` `rerun-if-changed` lines for git paths are guarded with `exists()`, so builds without `.git` don't rerun every time.
 - [ ] `capabilities/default.json` has granular permission scopes — no blanket allows beyond `core:default`.
@@ -440,6 +443,8 @@ If any check fails, fix before reporting. Don't claim success with a known-broke
 - **Verifying UI in the running app (Windows)**: launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and drive or screenshot the webview over CDP at `http://[::1]:<port>` or `http://127.0.0.1:<port>` (it has served on either; try both). Webview-only screenshots, no desktop capture. Details, the window-picking trick and landing-page screenshots (2× scale, menus, transparent overlays) are in [`references/updater-and-e2e.md`](references/updater-and-e2e.md).
 - **Editing files that contain Markdown fences**: don't pass text with triple backticks through a Bash heredoc or `python - <<EOF`, because the shell fails with "unexpected EOF while looking for matching" and applies nothing. Write the edit script to a file with the Write tool and run it, or use Edit.
 - **Rust edits while `tauri dev` runs**: the watcher rebuilds between your edits, so a two-step change (use a helper, then add it) produces a spurious compile error, and interrupting that build can leave link errors (`LNK2019 unresolved external symbol anon.*.llvm.*`) in the incremental cache. Apply multi-part Rust changes in one write. If the link error appears, stop `tauri dev` and remove `src-tauri/target/debug/incremental/<crate>-*`; `cargo clean -p <crate>` also fixes it, but in one case it removed the whole 13 GB debug cache.
+- **Tauri crate inside a bigger Cargo project** (`path = "../.."` to an engine crate): the dev watcher then watches the repo root, and every frontend save restarts the Rust app. Add `app/.taurignore` with `src/**`, `dist/**` and `node_modules/**`. `dir/` alone matches nothing, and the file is read only when `tauri dev` starts. See [`references/anti-patterns.md`](references/anti-patterns.md).
+- **Latency of Rust-backed interactions** (previews, image or audio processing): time them in a release build. On photocull, `tauri dev` was about 7× slower (700 ms against 100–120 ms per slider render).
 - **Icons**: a single high-res source PNG (1024×1024+) generates every platform-specific format via `npx @tauri-apps/cli icon <path>`. Don't ship the auto-generated placeholder as the real icon.
 - **Naming**: kebab-case for the project directory, Title Case for the `productName`, snake_case for the Rust crate (`{{app_name}}` in `Cargo.toml`), reverse-DNS for the bundle identifier. Mismatches in casing are a top source of "works locally, broken installer" bugs.
 - **Versions**: always quote the resolved versions before writing `Cargo.toml` / `package.json`. They are resolved at scaffold time, never hard-coded.

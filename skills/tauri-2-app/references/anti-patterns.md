@@ -476,3 +476,58 @@ Use `tracing::error!` for errors that should page someone, `warn!` for "somethin
 ```
 
 The frontend renders a "Loading model…" state until it receives `model-ready`.
+
+## `tauri dev` restarts the app on every frontend edit
+
+**Symptom:** the Tauri crate depends on a crate higher up the tree (`photocull = { path = "../.." }`), and every save of a `.tsx` file restarts the Rust app instead of hot-reloading the page. App state such as the open folder or a running job is lost on each edit.
+
+**Why:** the dev watcher watches each path dependency's whole folder. With `path = "../.."` that's the repo root, so it also sees `app/src/**`, `dist/**` and `node_modules/**`.
+
+**Fix:** add `.taurignore` in the frontend folder (`app/.taurignore`):
+
+```
+src/**
+dist/**
+node_modules/**
+```
+
+- Patterns are matched per file. `src/` alone matches nothing, so use `src/**`.
+- It's read only when `tauri dev` starts. Restart dev after adding or changing it.
+- To check: touch a `.tsx` file and count `Running` lines in the dev log. It should stay at one, while Vite still hot-reloads the page.
+
+## `scrollIntoView` in an app shell
+
+**Symptom:** moving the selection with the arrow keys scrolls the whole window. The toolbar slides off the top, and there's no scrollbar to bring it back. Separately, a horizontal row of cards grows to thousands of pixels wide instead of scrolling.
+
+**Why:**
+- `scrollIntoView` scrolls every scrollable ancestor, including the document. If the root can scroll at all, it will.
+- A flex child's minimum width defaults to its content width (`min-width: auto`), so an `overflow-x-auto` row inside a flex column never gets narrower than its content.
+
+**Fix:**
+- Give the root and `main` `overflow-hidden`. Only the view's own container scrolls.
+- Put `min-h-0 min-w-0 flex-1` on every view root that sits in a flex parent.
+- Replace `scrollIntoView` with a helper that scrolls only the container:
+
+```ts
+export function reveal(box: HTMLElement, el: HTMLElement): void {
+  const b = box.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  if (r.top < b.top) box.scrollTop -= b.top - r.top;
+  else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  if (r.left < b.left) box.scrollLeft -= b.left - r.left;
+  else if (r.right > b.right) box.scrollLeft += r.right - b.right;
+}
+```
+
+- To check over CDP: after the key presses, `document.scrollingElement.scrollTop` is still 0, and the row's `getBoundingClientRect().width` is no wider than the window.
+
+## Timing an interactive Rust path in a dev build
+
+**Symptom:** a slider that re-renders through a Rust command takes about 700 ms per change in `tauri dev`, so the feature looks too slow and gets redesigned.
+
+**Why:** `tauri dev` builds Rust without optimisation. Image and pixel work ran about 7× slower there: 100–120 ms per render in the release build against about 700 ms in dev.
+
+**Fix:**
+- Measure interactive latency in the release build. Use `npm run tauri build -- --no-bundle` and launch the exe with the CDP port.
+- Or try `[profile.dev.package."*"] opt-level = 2`, which optimises dependencies while your own crate still rebuilds fast. This wasn't measured on photocull, so time it before relying on it.
+- Never judge a latency target from a dev build.
