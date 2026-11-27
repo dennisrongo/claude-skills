@@ -256,6 +256,31 @@ If genuinely shared mutable state must persist across awaits, use `tokio::sync::
 
 Place the per-platform binary at `binaries/ffmpeg-<target-triple>` (e.g. `ffmpeg-aarch64-apple-darwin`). Tauri's bundler picks the right one per build target.
 
+## Finding user CLIs with the inherited PATH on macOS
+
+**Symptom:** The app looks up `claude`, `codex`, `git` or similar with `which::which` (or spawns them by name) and
+works from `npm run tauri dev`, but the bundled app opened from the Finder, the Dock or `open` finds none of them.
+photocull's provider picker silently fell back to "local (no AI)" on a Mac where both CLIs were installed.
+
+**Why it's bad:** launchd starts GUI apps with `PATH=/usr/bin:/bin:/usr/sbin:/sbin`. `~/.local/bin`, Homebrew and
+nvm are missing, and an npm-installed CLI that is found by absolute path still fails because it can't find `node`.
+Dev runs inherit the terminal's PATH, so nothing in development shows it.
+
+**Fix:** Resolve the login shell's PATH once per process and use it for the lookup and for every child:
+
+- Run `$SHELL -ilc "printf '%s%s' __MARKER__ \"$PATH\""` with stdin closed and a 5 s timeout. `-i` matters:
+  nvm and most PATH edits live in `.zshrc`/`.bashrc`, which a login-only shell skips.
+- Take what follows the **last** marker: start-up files can print banners and terminal escapes first.
+- Merge it in front of the current PATH without duplicates. Cache it in a `OnceLock<OsString>`.
+- Use `which::which_in(name, Some(path), cwd)` and `Command::env("PATH", path)` on every spawn. Don't call
+  `std::env::set_var`: it's `unsafe` in edition 2024 once threads (or a tokio runtime) exist.
+- Windows GUI apps get the user's PATH, so do this on Unix only (`#[cfg(unix)]`).
+- Tests that simulate "no CLIs installed" with `PATH=""` stop being hermetic on a dev Mac, because the login shell
+  restores the real PATH. Set `SHELL=/usr/bin/false` in those tests too.
+
+Put it in the shared crate when a CLI or MCP server spawns the same tools: MCP clients launch servers with their
+own, often minimal, PATH as well.
+
 ## macOS `Info.plist` missing usage descriptions
 
 **Symptom:** App calls `AVAudioSession.requestRecordPermission` but `Info.plist` lacks `NSMicrophoneUsageDescription`.

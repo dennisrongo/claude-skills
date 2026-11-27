@@ -10,7 +10,7 @@ A setting (`assistantEnabled: false` by default) gates the whole feature: the he
 
 `locate(provider, machine, exists)` takes the OS, home, PATH dirs, `%APPDATA%` and an `exists` closure, so it's fully unit-testable.
 
-- Native installers first: `~/.local/bin/claude(.exe)`, `~/.local/bin/codex`. Then `/opt/homebrew/bin`, `/usr/local/bin`, then PATH. A GUI app launched from the Dock or Finder has a minimal PATH, so add those folders to the child's PATH too.
+- Native installers first: `~/.local/bin/claude(.exe)`, `~/.local/bin/codex`. Then `/opt/homebrew/bin`, `/usr/local/bin`, then PATH. A GUI app launched from the Dock or Finder has a minimal PATH, so add those folders to the child's PATH too. Fixed folders aren't enough when the CLI is an npm script (`#!/usr/bin/env node`) and `node` comes from nvm; see [the login-shell PATH anti-pattern](anti-patterns.md#finding-user-clis-with-the-inherited-path-on-macos).
 - Windows npm installs are `.cmd` shims, which `Command::new` can't run without `cmd /c` (and its quoting bugs). Resolve the shim to what it runs: Codex's vendored `codex.exe` under `node_modules\@openai\codex\node_modules\@openai\codex-win32-<arch>\vendor\<triple>\bin\`, Claude's `bin\claude.exe` or `node cli.js`. A shim whose target is missing doesn't count.
 - `Path::join` follows the host OS, so tests with Windows paths must be `#[cfg(windows)]`, or they fail on the Mac CI even though the code only runs on Windows.
 - Model lists: Claude takes aliases (`fable`, `opus`, `sonnet`, `haiku`, "" for its default). Codex keeps its list in `~/.codex/models_cache.json` (`models[]` with `slug`, `display_name`, `visibility == "list"`).

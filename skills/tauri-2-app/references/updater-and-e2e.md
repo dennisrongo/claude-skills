@@ -104,6 +104,24 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 - Back up the app-data settings first and restore them afterwards. First-run flags set while
   testing would otherwise hide onboarding from the user.
 
+## Driving the bundled app on macOS (over ssh)
+
+- `open path/to/App.app` from ssh starts the app in the logged-in GUI session. `screencapture` fails over ssh,
+  so read and drive the UI through accessibility instead (the ssh client, e.g. Terminal or sshd-keygen-wrapper, needs
+  the Accessibility permission once).
+- `entire contents of window 1` returns **0 elements** for a Tauri window: it doesn't descend into the WKWebView, and
+  setting `AXManualAccessibility` is refused (-10006). Walk `uiElements()` recursively from JXA instead
+  (`osascript -l JavaScript walker.js`). The web area sits at window → group → group → scroll area → `AXWebArea`.
+  Print role plus name, description, value and title for each element; press with
+  `element.actions.byName("AXPress").perform()`.
+- A `<select>` reads as `AXPopUpButton` whose value is the **displayed** option. If React's `value` isn't among
+  the options, WebKit shows the first one, so a value that disagrees with the app's saved setting exposes a
+  filtered-out option. That is how the GUI-PATH bug above showed up.
+- Seed state through the app-data folder (`~/Library/Application Support/<identifier>/settings.json`) before
+  launching, back up what was there, and remove it afterwards. Read the app's log from `~/Library/Logs/<identifier>/`.
+- Poll for completion by re-walking the tree (for example until a Stop button disappears) rather than sleeping a
+  fixed time. The walk takes about a second.
+
 ## Microphone checks
 
 - A level meter alone can't tell a muted microphone from a quiet room. Muted or blocked
