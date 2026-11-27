@@ -71,6 +71,11 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 - `Runtime.evaluate` drives the UI: click buttons by their text, read `innerText`. Call
   commands with `__TAURI_INTERNALS__.invoke(...)`, or emit events through
   `plugin:event|emit` to simulate the tray.
+- With a modal open, search for controls inside the modal's root, not `document`. A dialog's "Picks 2" chip and
+  the toolbar's "Picks 2" filter chip behind it have the same text. `find` returns the first in DOM order, so the
+  click changed the grid's filter instead of the dialog. Give dialog regions a `data-testid` and query under them.
+- Read the result in a separate `evaluate` after the click, not in the same one. React re-renders after the
+  click handler returns, so reading in the same call returns the state from before the click.
 - `Page.captureScreenshot` (with `Emulation.setDeviceMetricsOverride` for a fixed size)
   captures **only the webview**. That avoids full-desktop captures and other windows leaking
   into the shot. Don't keep or share shots that show tokens: MCP or remote URLs with a bearer.
