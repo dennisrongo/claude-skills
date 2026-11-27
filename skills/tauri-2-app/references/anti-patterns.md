@@ -371,6 +371,21 @@ function MyComponent() {
 
 **Fix:** Ask the user for these values. Refuse to scaffold if they're missing or look like placeholders. Never copy them from another project.
 
+## Renaming the app without moving its data
+
+**Symptom:** the product is renamed and `identifier` changes with it (`com.acme.oldname` to `com.acme.newname`). On the next launch, every existing user looks like a new install: onboarding again, no settings, new MCP or API tokens (so connected agents stop working), and voice models or other downloads fetched again.
+
+**Why it's bad:** Tauri keys `app_data_dir`, `app_log_dir` and the WebView2 data folder on the identifier. The old folder is still on disk, but nothing reads it.
+
+**Fix:** keep the identifier if the app has shipped. If it hasn't, or the rename is worth it:
+
+- Add a `migrate` module: on start-up, if `<parent of app_data_dir>/<old identifier>` exists and the new folder has no `settings.json`, **move** each entry across (`fs::rename`, with copy-then-delete when it crosses drives). Don't copy, because downloaded models can be hundreds of MB. Skip entries already in the new folder, the old `logs` and the webview cache (`EBWebView`), which can be locked by an old copy still running.
+- Run it in `setup` **before** the log subscriber starts: on Linux the log folder is inside the data folder, so logging would create the new folder first. Log the result once logging is up ("Moved N items from the old data folder").
+- If documents default to `Documents/<Product Name>`, keep `Documents/<Old Name>` as the default while it exists and the new one doesn't. Never move the user's own files without asking.
+- Leave keys that the user can't see alone: crate names, `localStorage` keys, drag MIME types, the updater key file name. Rename what users see and what integrations match on: window titles, tray, `Info.plist` strings, the MCP `serverInfo.name` and the `claude mcp add <name>` line, log file prefix, release folder.
+- macOS resets privacy grants (microphone, accessibility) under a new bundle id. Say so in the release notes.
+- Unit-test the migration with `tempfile`: data moved and not copied, existing new data never replaced, nothing happens without an old folder. Then check it once in the real app with a marker file in the old folder.
+
 ## `.env` committed to git
 
 **Symptom:** `.env` shows up in `git ls-files`.
@@ -398,7 +413,7 @@ function MyComponent() {
 - Ask before anything that deletes, invalidates credentials, or moves the user's files. Don't ask before actions the user can undo with one click.
 - Grep for `confirm(`, `alert(` and `prompt(` before shipping.
 
-Agents acting through MCP don't get the dialog: the confirmation belongs to the UI, not the engine.
+Agents acting through MCP don't get the dialog: the confirmation belongs to the UI, not the engine. Give the MCP tools that remove something `annotations.destructiveHint: true` (and every other tool `false`), so MCP clients that ask before destructive tools will ask. Have them send to the Trash like the UI does, and say so in the tool description. Keep MCP at parity with the editor's own actions: if a user can create, rename, move, reorder or delete something with the UI, an agent should have a tool for it, sharing the engine method the command uses. Test the whole flow through `tools/call`, plus a test that only the removing tools carry `destructiveHint`.
 
 ## A status badge driven by a proxy
 
