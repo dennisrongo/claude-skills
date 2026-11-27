@@ -4,7 +4,7 @@ Notes from moving a teleprompter's scripts out of one app-data JSON file and int
 
 ## Where the folder goes by default
 
-- Use `app.path().document_dir()` joined with the product name (`Documents/Teleprompt`). That gives `C:\Users\<you>\Documents` on Windows, `~/Documents` on macOS and the XDG Documents folder on Linux. Don't hand-build the path from `HOME`. Windows users often have Documents redirected to OneDrive, and `document_dir()` follows that.
+- Use `app.path().document_dir()` joined with the product name (`Documents/<ProductName>`). That gives `C:\Users\<you>\Documents` on Windows, `~/Documents` on macOS and the XDG Documents folder on Linux. Don't hand-build the path from `HOME`. Windows users often have Documents redirected to OneDrive, and `document_dir()` follows that.
 - Fall back to `app_data_dir()/Scripts` only when `document_dir()` fails.
 - Keep settings, keys and caches in app data. Only the user's documents go to Documents.
 - macOS: add `NSDocumentsFolderUsageDescription` to `Info.plist`. A sandboxed build or a fresh macOS will otherwise prompt with no explanation, or deny access.

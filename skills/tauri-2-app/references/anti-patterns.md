@@ -260,7 +260,7 @@ Place the per-platform binary at `binaries/ffmpeg-<target-triple>` (e.g. `ffmpeg
 
 **Symptom:** The app looks up `claude`, `codex`, `git` or similar with `which::which` (or spawns them by name) and
 works from `npm run tauri dev`, but the bundled app opened from the Finder, the Dock or `open` finds none of them.
-photocull's provider picker silently fell back to "local (no AI)" on a Mac where both CLIs were installed.
+An AI provider picker silently fell back to "local (no AI)" on a Mac where both CLIs were installed.
 
 **Why it's bad:** launchd starts GUI apps with `PATH=/usr/bin:/bin:/usr/sbin:/sbin`. `~/.local/bin`, Homebrew and
 nvm are missing, and an npm-installed CLI that is found by absolute path still fails because it can't find `node`.
@@ -504,7 +504,7 @@ The frontend renders a "Loading model…" state until it receives `model-ready`.
 
 ## `tauri dev` restarts the app on every frontend edit
 
-**Symptom:** the Tauri crate depends on a crate higher up the tree (`photocull = { path = "../.." }`), and every save of a `.tsx` file restarts the Rust app instead of hot-reloading the page. App state such as the open folder or a running job is lost on each edit.
+**Symptom:** the Tauri crate depends on a crate higher up the tree (`my-core = { path = "../.." }`), and every save of a `.tsx` file restarts the Rust app instead of hot-reloading the page. App state such as the open folder or a running job is lost on each edit.
 
 **Why:** the dev watcher watches each path dependency's whole folder. With `path = "../.."` that's the repo root, so it also sees `app/src/**`, `dist/**` and `node_modules/**`.
 
@@ -554,5 +554,5 @@ export function reveal(box: HTMLElement, el: HTMLElement): void {
 
 **Fix:**
 - Measure interactive latency in the release build. Use `npm run tauri build -- --no-bundle` and launch the exe with the CDP port.
-- Or try `[profile.dev.package."*"] opt-level = 2`, which optimises dependencies while your own crate still rebuilds fast. This wasn't measured on photocull, so time it before relying on it.
+- Or try `[profile.dev.package."*"] opt-level = 2`, which optimises dependencies while your own crate still rebuilds fast. It hasn't been measured here, so time it before relying on it.
 - Never judge a latency target from a dev build.

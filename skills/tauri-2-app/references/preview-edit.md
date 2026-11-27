@@ -1,6 +1,6 @@
 # An editor that previews when unfocused and edits when focused
 
-Pattern from Teleprompt's script editor: the document shows formatted (sections, notes, cards) until the user clicks into it, then becomes a plain `<textarea>` with the caret exactly where they clicked, on the same screen line. Esc goes back, lined up with the caret.
+Pattern from a script editor: the document shows formatted (sections, notes, cards) until the user clicks into it, then becomes a plain `<textarea>` with the caret exactly where they clicked, on the same screen line. Esc goes back, lined up with the caret.
 
 ## Parse in one place
 
@@ -9,7 +9,7 @@ The preview renders the backend parser's output (a `preview_script(body)` comman
 ## Map clicks to text offsets (a pure, tested module)
 
 - `lineStart(body, line)`, `lineOf(body, offset)`.
-- `tokenOffsets(body, block)`: walk the block's source from its line start and find each token with `indexOf` from the previous match. Know the parser's tokenizing rules exactly (in Teleprompt, punctuation stays attached to plain words, and only markup-adjacent punctuation becomes its own token); write the fixture from real parser output.
+- `tokenOffsets(body, block)`: walk the block's source from its line start and find each token with `indexOf` from the previous match. Know the parser's tokenizing rules exactly (in the script editor this comes from, punctuation stays attached to plain words, and only markup-adjacent punctuation becomes its own token); write the fixture from real parser output.
 - `offsetForClick(body, block, token | null, charInToken)`: headings map to the title, code blocks to their first code line, the empty area to the end.
 - `locate(body, blocks, offset) → { block, token }` for the reverse direction.
 - Run them with `node --test` on the `.ts` file directly (Node 22 strips types; no enums).
@@ -26,7 +26,7 @@ The preview renders the backend parser's output (a `preview_script(body)` comman
 
 ## A media editor's filmstrip: select without switching
 
-This comes from photocull's photo editor. It applies to any editor with a strip of items beside one active item.
+This comes from a photo editor. It applies to any editor with a strip of items beside one active item.
 
 - A plain click in the strip makes the item active.
 - Ctrl/⌘-click and Shift-click only change the selection; the active item stays the same.

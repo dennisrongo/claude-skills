@@ -1,6 +1,6 @@
 # An AI chat that edits the user's document through their own CLI
 
-Pattern from Teleprompt's script assistant: a chat panel beside an editor that runs the Claude Code or Codex CLI the user already has installed and signed in to, so it bills their subscription and needs no API key in the app. The CLI edits a private copy of the document and the app syncs those edits back.
+Pattern for a writing assistant: a chat panel beside an editor that runs the Claude Code or Codex CLI the user already has installed and signed in to, so it bills their subscription and needs no API key in the app. The CLI edits a private copy of the document and the app syncs those edits back.
 
 ## Off by default, opt in from Settings
 
