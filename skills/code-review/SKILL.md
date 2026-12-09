@@ -58,7 +58,7 @@ A claim about code you haven't opened this session is a hypothesis — verify it
    - `Cargo.toml` → `cargo build`, `cargo test`
    - `Makefile` → check for `test` / `build` targets first
    - Monorepo (`turbo.json`, `nx.json`, `pnpm-workspace.yaml`) → use the orchestrator
-4. **Run tests, then build.** Tests first (faster signal). If tests pass, run the build. Capture output. If a command doesn't exist or fails to start, note it and continue — don't fabricate a green result. A result you didn't observe is **not run** (report ⚠️ not detected), never "passed".
+4. **Run tests, then build.** Tests first (faster signal). If tests pass, run the build. Capture output. If a command doesn't exist or fails to start, note it and continue — don't fabricate a green result. A result you didn't observe is **not run**, never "passed". Keep the two cases apart: no test command found is `⚠️ not detected`; a suite that exists but you skipped (another platform's tests, a slow or manual suite) is `⚠️ not run: <suite> — <why>`, and every not-run suite is offered in **Fixes I can apply** as "Run `<suite>`?".
 5. **Review.** Decide single-pass vs. lens council (see [Lens council](#lens-council-for-non-trivial-diffs)):
    - **Single-pass (inline)** when the diff is small and tightly scoped — roughly: < 100 lines changed, < 5 files, no security-sensitive paths (auth, crypto, input validation, file/SQL/shell sinks). Walk the priority list yourself; faster on trivial changes.
    - **Lens council** otherwise. Spawn parallel `Explore` sub-agents — one per lens — then run an adversarial critique round before reporting.
@@ -231,7 +231,7 @@ The user sees one clean report, not five agent transcripts. The transcripts stay
 **Files changed:** <N> (<S staged>, <U unstaged>, <X untracked>)
 
 **Build:** ✅ passed / ❌ failed / ⚠️ not detected
-**Tests:** ✅ passed (<N>/<N>) / ❌ failed (<F> failing) / ⚠️ not detected
+**Tests:** ✅ passed (<N>/<N>) / ❌ failed (<F> failing) / ⚠️ not detected / ⚠️ not run: <suite> — <why>
 <paste relevant failing output, trimmed>
 
 ---
@@ -268,6 +268,7 @@ The user sees one clean report, not five agent transcripts. The transcripts stay
 ## Fixes I can apply
 
 If you want, I can apply any of: B1, B2, S1, S3. Which? (or "all", or "none")
+<one line per not-run suite: "Run `<suite>`?">
 ```
 
 End with the offer. Wait for the user's choice. Apply only the approved set, then re-run tests.
