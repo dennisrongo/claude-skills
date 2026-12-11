@@ -36,7 +36,25 @@ The prompt MUST contain:
    - NEVER commit, push, branch, or edit the roadmap file — the coordinator owns those.
    - NEVER spawn sub-agents — no helpers, and never a reviewer. Review arrives from the coordinator after the report; a worker-spawned reviewer is a duplicate seat at full cost whose verdict counts for nothing.
    - New or changed behavior gets its test __first__ where a seam exists: write it, run it, see it fail for the right reason (quoted), then implement the minimum that turns it green.
-5. __Report format:__ full report to the report file (what changed → what was run, commands + quoted output → verified vs. assumed, labeled → assumptions table → found along the way); return to the coordinator only a __status line__ plus file list, one-line test summary, and concerns. Status is exactly one of:
+5. __Report format:__ the full report goes to the report file in exactly this template, because the coordinator checks it with `scripts/check-run.mjs report` before review; return to the coordinator only the __status line__ plus file list, one-line test summary, and concerns.
+
+   ```markdown
+   ## Status
+   DONE | DONE_WITH_CONCERNS: <concerns> | NEEDS_CONTEXT: <question> | BLOCKED: <reason>
+   ## What changed
+   - `<path from the repo root>` — <why>
+   ## Verification
+   - `<command>` → `<quoted output>` — verified | assumed (<what breaks if wrong>) | not run: <why>
+   ## Assumptions
+   | Question | Choice | Why (file:line or "no precedent found") | Blast radius if wrong |
+   |---|---|---|---|
+   ## Found along the way
+   - <adjacent problem, or "none">
+   ```
+
+   Every file the coder changed is listed and nothing else; a `verified` line quotes the output it saw; an empty section says `none`. A report-check FAIL comes back as problem lines to fix __in the report only__ — the work is not redone, and output the coder did not observe becomes `not run`, never invented.
+
+   Status is exactly one of:
    - `DONE` — every acceptance criterion observed green.
    - `DONE_WITH_CONCERNS` — complete, but the coder doubts correctness or scope; concerns listed. Coordinator reads them _before_ review — correctness/scope concerns are addressed first, observations are noted and passed to the reviewer.
    - `NEEDS_CONTEXT` — a specific piece of information is missing; the question is stated. Coordinator supplies it and re-dispatches (same model).

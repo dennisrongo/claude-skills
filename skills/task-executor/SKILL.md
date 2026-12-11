@@ -49,7 +49,7 @@ Every assistant turn during this skill — from the first response to the final 
 3. Step
 
 ## Progress
-- [x] Completed step (with one-line evidence: test passing, command output, file written)
+- [x] <step> — `<command>` → `<observed output>`   (no automated signal: `- [x] <step> — no automated signal: <what you observed>`)
 - [ ] Pending step
 - [ ] Pending step
 
@@ -116,7 +116,7 @@ The ratchet is one-way. Hidden complexity discovered mid-task upgrades the class
 
 Before drafting a plan, read the relevant code. Start with the project's own instructions — `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `.editorconfig`, the `scripts` block of `package.json` or its equivalent — and record the test, build, lint, and format commands they name in `Current understanding`. A command you guessed is an `Assumption`.
 
-**Baseline the suite before touching anything.** Run the project's test command once and quote its summary line into `Current understanding`. Pre-existing failures belong to the baseline, not to your task; the Phase 4 gate is "no new failures", and the Phase 5 gate is "green, or exactly the baseline's red". No runnable suite → say so; every step's validation then has to be an observable signal you name.
+**Baseline the suite before touching anything.** Record `BASE=$(git rev-parse HEAD)` for the Phase 5 check. Run the project's test command once and quote its summary line into `Current understanding`. Pre-existing failures belong to the baseline, not to your task; the Phase 4 gate is "no new failures", and the Phase 5 gate is "green, or exactly the baseline's red". No runnable suite → say so; every step's validation then has to be an observable signal you name.
 
 **Capture what must not change, before you change anything.** If the task says some output, format, or behavior stays the same ("byte-for-byte unchanged", "existing callers unaffected"), run it now and save the output to a file outside the tree (`node bin/cli.js list > /tmp/list.before.txt`). The Phase 5 comparison is `diff` against that file. The pre-change tree exists only now — never recover it later with `stash` or `checkout`.
 
@@ -198,7 +198,7 @@ For each step:
 2. **Validate immediately.** Run the test, build, type-check, lint, curl the endpoint, or load the page — whichever signal is appropriate for that step. If there's no automated signal at all, say so explicitly in `Progress`; don't pretend there is one.
 3. **Tick the checkbox** with evidence that is an **observed artifact from this turn** — a pasted output line, an exit code, a status code. A claim is not evidence.
    - ❌ `tests pass` — an assertion; nothing was observed.
-   - ✅ `dotnet test → Passed! 42 passed, 0 failed, 0 skipped` — pasted from output you just saw.
+   - ✅ `` `dotnet test` → `Passed! 42 passed, 0 failed, 0 skipped` `` — the command and the output you just saw, each in backticks.
    If you didn't run it this turn, you can't tick it.
 4. **Re-emit the full per-turn output** before moving to the next step.
 
@@ -236,7 +236,10 @@ When every checkbox is ticked:
   ```
 
   One row per requirement in the task text, quoted not paraphrased. `met` needs observed evidence in the cell; anything else is `gap` or `deviation` (cross-referenced to `Risks`). A final turn without this table is not a final turn.
-- End with one short paragraph: what changed, what to run, what's deliberately not done.
+- End with one short paragraph: what changed (every changed file by path), what to run, what's deliberately not done.
+- **Check the final turn before you send it — at most two corrections.** Write it to `.claude/task-executor/<task slug>-final.md` (keep it out of git: `git check-ignore -q .claude/task-executor || echo '.claude/task-executor/' >> .git/info/exclude`) and run `node <skill dir>/scripts/check-final.mjs .claude/task-executor/<task slug>-final.md --base <BASE>`, where `<skill dir>` is the folder this SKILL.md was loaded from. It checks the eight headers, leftover template text, that every step is ticked with a quoted command and quoted output (or `no automated signal: …`, or struck through), that every `met` row names a command, output or `file:line`, that a `deviation` row has a `Deviation:` line in `Risks`, that no assumption is left open, that every file `git status` shows as changed is named in the turn, and that nothing was committed since BASE. The final turn is never compacted: every step appears. `report-check: FAIL` → fix only the listed problems, in the turn. Do not redo the work. Output you did not observe this session is re-run now or the row becomes `gap`; it is never written from memory. A file you changed but never mentioned goes in the closing paragraph, or is reverted and named as a `Deviation:` if the task never asked for it. A third FAIL → send the turn anyway with the checker's output under `Risks`. Send the turn only after the check. Once it passes, add the checker's first line as the turn's last line. Never write that line before the check runs: a turn that already carries a `report-check:` line fails, because the result was not observed yet.
+  - ❌ "FAIL: step 3 has no quoted output → wrote `` `12 passed` `` from what I remember of an earlier turn." That is a claim dressed as evidence.
+  - ✅ "FAIL: step 3 has no quoted output → re-ran `npm test -- list` → `12 passed` → `report-check: PASS (git: 2 changed file(s) checked, commits since 1a2b3c4 counted)`." 
 
 ## Anti-patterns
 
@@ -264,6 +267,7 @@ When every checkbox is ticked:
 - ❌ Convening the inspection council for a 3-file task. Ceremony for its own sake. Inline reads are the default — escalate only when the inspection set genuinely spans multiple layers.
 - ❌ Spawning the inspection sub-agents serially instead of in parallel — one message, N `Agent` calls. Serial defeats the context-protection rationale.
 - ❌ Letting a sub-agent slice overlap with another's. If two slices would re-read the same files, merge them first.
+- ❌ Sending the final turn without running `check-final.mjs`, or fixing a failed check by writing output you did not observe.
 - ❌ Ticking a checkbox with claimed evidence (`tests pass`) when the command wasn't run this turn. Evidence is pasted observation, not memory or assertion.
 - ❌ Retrying a failed command verbatim, or proceeding as if it succeeded. Read the error, change one thing, retry once; twice failed = `Risks` + stop.
 - ❌ Gold-plating a step: extra config options, defensive layers, speculative hooks the plan didn't call for. Findings go to `Risks`; the diff stays the size of the step.

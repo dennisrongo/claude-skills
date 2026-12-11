@@ -70,7 +70,7 @@ Two skills are deliberately absent: `goal-runner` is autopilot's consumer, not a
 1. **Acquire.** Id given → route by remote (table); never reconstruct a task from its id, title, or branch name alone. Read description, comments, AND embedded screenshots (an image you did not open is `not viewed`). Quote acceptance criteria verbatim.
 2. **Restate:** "This task needs `___` so that `___`." Can't fill the second blank from the artifacts → hard stop.
 3. **Branch posture.** On `main`/`master`/the default branch → create a branch named from the work item, following `git branch -a` conventions, logged as an assumption.
-4. **Baseline.** Run the suite and build before the first edit; quote the summary line. If any output must stay unchanged, capture it to a file now for a later diff.
+4. **Baseline.** Record `BASE=$(git rev-parse HEAD)` for the report check. Run the suite and build before the first edit; quote the summary line. If any output must stay unchanged, capture it to a file now for a later diff.
 5. **Classify, out loud.** *Spike* → anything built is labeled throwaway. *Bounded* (changes a flow that exists in this repo) → proceed. *Architectural* (new subsystem, restructured boundaries, interfaces others depend on) → hard stop; `design-brief` is the route back. Hidden complexity mid-run upgrades the class, never downgrades it.
 
 ### Phase 1 — Plan (self-gated, not user-gated)
@@ -93,7 +93,7 @@ Run `code-review` (always) and every Phase 4 lens whose predicate is true. Auton
 
 ### Phase 5 — Report (the deliverable)
 
-Fill this exact structure; keep the headings verbatim, replace every `<...>`, delete no section (an empty one says `none`):
+Write the report to `.claude/autopilot/<task id or slug>-report.md` (keep it out of git: `git check-ignore -q .claude/autopilot || echo '.claude/autopilot/' >> .git/info/exclude`). Fill this exact structure; keep the headings verbatim, replace every `<...>`, delete no section (an empty one says `none`):
 
 ````markdown
 ## Outcome
@@ -125,11 +125,23 @@ Predicates false: <comma-separated skills whose predicate was false>
 <paste-ready commit command per conventional-commits>
 # then: /create-pr   (when create-pr is absent: the push and provider PR commands instead)
 ```
+## Report check
+<the checker's first line, verbatim, and the round it passed on>
 ````
 
 "Done" is earned only when every Requirements row is `met` with observed evidence, every Evidence line is `verified`, Review outcome has zero surviving blockers, and no Skills used row says `skipped`. Any `gap`, `not run`, `skipped`, `assumed` on a load-bearing claim, or surviving blocker makes it `done-with-caveats` with the caveat in the same sentence — never buried below.
 
-**Delivery gate — answer each before handing back; any "no" → fix it or downgrade Outcome:** zero questions asked? zero commits/pushes/PRs (`git status`, `git log` quoted)? every behavior increment has a quoted red and green? every Requirements row has evidence or says `gap`? every routing row with a true predicate and a present skill marked `used` **with a quoted heading** (no heading → `skipped` → Outcome downgraded)? every Evidence line tagged? every Assumptions row cites `file:line` or says "no precedent found"?
+### Report check — at most two corrections
+
+The report is checked by code before it is handed back, so a claim the template forbids cannot slip through. Run `node <skill dir>/scripts/check-report.mjs .claude/autopilot/<id>-report.md --base <BASE>`, where `<skill dir>` is the folder this SKILL.md was loaded from. It checks the headings, leftover `<...>` placeholders, the Outcome wording, every Requirements status, every Evidence tag (a `verified` line must quote output in backticks), every Skills used row, the Assumptions citations, "done" against anything not met, What changed against `git status` in both directions, and zero commits since BASE. It prints `report-check: PASS (...)` and exits 0, or `report-check: FAIL (n problems)` and one line per problem and exits 1.
+
+- **FAIL → fix only the listed problems, in the report.** Do not redo the work. A line with no quote gets the output you already observed, copied from earlier in this run; if you never observed it, the tag becomes `not run` or `assumed (...)` and the Outcome is downgraded. A changed file that is not listed gets listed (and reverted if it is outside the task, per contract 4); a listed file with no change is removed. Run the check again.
+- **Two corrections at most.** A third FAIL → the Outcome becomes `done-with-caveats: report check failed` and the checker's output goes under `## Report check`. No node on PATH → `Report check: not run (no node)`, which is a caveat too. Fill `## Report check` only after the checker has run. While it runs, the section keeps its placeholder, and a report that already quotes a `report-check:` result fails, because that result was not observed yet.
+- ❌ "The check said Evidence line 3 quotes nothing, so I wrote `12 passed` next to it." That command never ran this session; the line is now invented.
+- ❌ "The check failed on What changed, so I re-ran the whole task." A report correction never touches the code.
+- ✅ "FAIL: Evidence line 3 has no quote → the Phase 3 output was `47 passed, 0 failed`; quoted it → `report-check: PASS (git: 3 changed file(s) compared, commits since 1a2b3c4 counted)` on correction 1."
+
+**Delivery gate — answer each before handing back; any "no" → fix it or downgrade Outcome:** zero questions asked? zero commits/pushes/PRs (`git status`, `git log` quoted)? every behavior increment has a quoted red and green? every Requirements row has evidence or says `gap`? every routing row with a true predicate and a present skill marked `used` **with a quoted heading** (no heading → `skipped` → Outcome downgraded)? every Evidence line tagged? every Assumptions row cites `file:line` or says "no precedent found"? `## Report check` quotes a `report-check: PASS` line, or the failure with the Outcome downgraded?
 
 ## Examples
 
@@ -145,6 +157,7 @@ Predicates false: <comma-separated skills whose predicate was false>
 - ❌ Applying suggestion-level findings unattended, or expanding scope because the code "really needed it".
 - ❌ Soft-stopping on mere ambiguity — choose per the contract, log it, continue.
 - ❌ Reporting "done" with a `gap` row, a `skipped` row, an unobserved check, or a buried failed suite.
+- ❌ Fixing a failed report check by changing the work or by writing output you never observed.
 - ❌ Retrying a failing command verbatim, or leaving a half-applied step in the tree at a hard stop.
 - ✅ Zero questions, zero commits, every present skill opened and used, quoted red and green per increment, a Requirements row per criterion, human decides what ships.
 
