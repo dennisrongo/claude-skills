@@ -41,9 +41,9 @@ abandoned) still tidies what it created; unpushed work is the exception and is k
 3. **Never force.** `git worktree remove <path>` without `--force`, `git branch -d` (never `-D`) without a merged PR,
    no `git clean -fdx`, no `git reset --hard` to "empty" a tree. A refusal from git is information, not an obstacle.
 4. **Not yours, not touched.** Leave worktrees, branches, processes and folders that belong to another thread, a
-   running factory or coordinator, another agent, or the user. `git worktree list` shows every checkout: one you did
-   not create, or one a live task is using, stays. In T3 Code a worktree under `~/.t3/worktrees/` bound to a live thread
-   is in use (`t3_worktree_list` and `t3_worktree_status` say which, when available).
+   running coordinator, another agent, or the user. `git worktree list` shows every checkout: one you did
+   not create, or one a live task is using, stays. A worktree bound to a live agent thread or session is in use (the
+   tool's own worktree or thread list says which, when it has one).
 5. **Deliverables stay, intermediates go.** A deliverable is named in the request, the report, or the repo (final
    export, built artifact the user asked for, committed file). Everything else the task produced is a candidate:
    temp and scratch folders, frame dumps and contact sheets, proxy and preview renders, superseded drafts and test
