@@ -20,7 +20,10 @@ at the end exists with evidence.
 ## When it runs
 
 At the end of every coding task, media or video task, delegated lane, and session: after the push, after the PR is
-opened or merged, before the final report. It is part of "done", not an extra. A task that stops early (blocked,
+opened or merged, before the final report. It is part of "done", not an extra. A Stop hook enforces it
+(`~/.claude/hooks/tidy-check.js`): a turn that edited files, ran builds, made worktrees or commits, started
+services, or delegated work, and whose reply has no `Tidy:` section, is sent back once to tidy and report. Work that
+must stay up for the user (a dev app to look at) is reported as `kept: <item> - in use`, not removed. A task that stops early (blocked,
 abandoned) still tidies what it created; unpushed work is the exception and is kept (rule 2).
 
 ## Rules
@@ -63,10 +66,25 @@ abandoned) still tidies what it created; unpushed work is the exception and is k
    still supplies the landed-before-removed check and the report.
 10. **Local branches.** Delete a local branch you created only when its PR is merged or the user said to; a branch
     that is pushed but unmerged stays (the remote copy is the backup, the local one is cheap).
+11. **Other machines and delegated agents count.** Anything created over SSH, on a linked machine (T3 environment
+    link) or by a child agent you started goes on the Created list too, and is tidied there: test worktrees and their
+    build output, patches applied to another checkout (revert them: `git checkout -- <paths>`), temp files under
+    `/tmp`, logs and screenshots, background units (`systemd-run --user --unit=<name>`: stop it, then
+    `systemctl --user reset-failed <name>`), sign-in helpers you started (`gh auth login` device flows), and the
+    user's own app if you closed it to test (reopen it the way the desktop does, outside the agent's session, and
+    report its new PID). A child's processes can die when its turn ends, so anything that must outlive the turn
+    was started as its own unit, and the child's last turn reports what it left. Ask the child to tidy and report;
+    its report is your evidence.
+12. **Build output: throwaway goes, persistent stays (Dennis, 2026-12-19).** Build output inside a worktree or scratch
+    folder you created goes with it (`target/`, `node_modules/`, `dist/`; it can be 10 GB per Rust worktree). In a
+    checkout that stays (the main repo, a machine's test checkout) build output is the next build's cache: keep it
+    and put its size in the Tidy report (`kept: src-tauri/target 5.6 GB - build cache`). Clear it (`cargo clean`,
+    delete `dist/`) only when the user asks, and say the next build starts from scratch.
 
 ## Procedure
 
-1. List: your Created list, plus `git worktree list` and `git branch --list` in each repo you touched.
+1. List: your Created list, plus `git worktree list` and `git branch --list` in each repo you touched, on every
+   machine you touched (rule 11).
 2. For each worktree on the list, run the rule 2 checks and record the output. Decide keep or remove.
 3. Remove, in this order: processes, worktrees (`git worktree remove <path>`, then `git worktree prune`), scratch and
    intermediate files, then merged local branches.
