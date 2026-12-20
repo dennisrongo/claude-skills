@@ -21,10 +21,14 @@ at the end exists with evidence.
 
 At the end of every coding task, media or video task, delegated lane, and session: after the push, after the PR is
 opened or merged, before the final report. It is part of "done", not an extra. A Stop hook enforces it
-(`~/.claude/hooks/tidy-check.js`): a turn that edited files, ran builds, made worktrees or commits, started
+(`scripts/tidy-check.js`, run from `~/.agents/skills/tidy-up/scripts/` on every machine): a turn that edited files, ran builds, made worktrees or commits, started
 services, or delegated work, and whose reply has no `Tidy:` section, is sent back once to tidy and report. Work that
-must stay up for the user (a dev app to look at) is reported as `kept: <item> - in use`, not removed. A task that stops early (blocked,
-abandoned) still tidies what it created; unpushed work is the exception and is kept (rule 2).
+must stay up for the user (a dev app to look at) is reported as `kept: <item> - in use`, not removed. Install it on a
+machine by adding to `hooks.Stop` in `~/.claude/settings.json` (merge, never replace the array):
+`{"hooks":[{"type":"command","command":"sh -c 'N=$(command -v node || ls -d \"$HOME\"/.nvm/versions/node/*/bin/node 2>/dev/null | tail -1); [ -n \"$N\" ] && \"$N\" \"$HOME/.agents/skills/tidy-up/scripts/tidy-check.js\"; exit 0'","timeout":10}]}`
+(Windows: `node "C:/Users/<you>/.agents/skills/tidy-up/scripts/tidy-check.js"`). It fails open: no node, no hook.
+
+A task that stops early (blocked, abandoned) still tidies what it created; unpushed work is the exception and is kept (rule 2).
 
 ## Rules
 
