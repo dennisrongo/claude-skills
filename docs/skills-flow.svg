@@ -1,6 +1,6 @@
 <svg width="680" height="1010" viewBox="0 0 680 1010" role="img" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
 <title>claude-skills end-to-end flow</title>
-<desc>Two entry points. A vague idea goes to one of three design-first skills — design-brief for an approved brief, grill-with-docs to stress-test against the domain, plan-and-build to grill and build in one pass, skipping the scope check. A defined task skips the design row. Scope check routes to task-executor, autopilot, or backlog-planner into goal-runner, all producing a working tree. The tree is gated by code-review, regression-hunt and e2e-verify (which records browser runs through record-browser-test when installed); code-review dispatches to the specialist lenses by what the diff contains. Then reviewed tree, ship-it, conventional-commits, create-pr. Support skills are callable from inside any stage.</desc>
+<desc>Two entry points. A vague idea goes to one of three design-first skills — design-brief for an approved brief, grill-with-docs to stress-test against the domain, plan-and-build to grill and build in one pass, skipping the scope check. A defined task skips the design row. Scope check routes to task-executor, autopilot, or backlog-planner into goal-runner, all producing a working tree. The tree is gated by code-review, regression-hunt, e2e-verify and test-plan (which tests the change owes - a plan before the code, a coverage audit after); e2e-verify records browser runs through record-browser-test when installed; code-review dispatches to the specialist lenses by what the diff contains. Then reviewed tree, ship-it, conventional-commits, create-pr. Support skills are callable from inside any stage.</desc>
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
 <style>
@@ -45,6 +45,7 @@
 
 <!-- specialist lenses, dispatched by code-review -->
 <rect class="amber" x="40" y="650" width="184" height="44" rx="4"/><text class="th" x="132" y="669" text-anchor="middle">Specialist lenses</text><text class="ts" x="132" y="685" text-anchor="middle">sql · migration · security · API</text>
+<rect class="amber" x="248" y="650" width="184" height="44" rx="4"/><text class="th" x="340" y="669" text-anchor="middle">test-plan</text><text class="ts" x="340" y="685" text-anchor="middle">which tests the change owes</text>
 
 <!-- reviewed -->
 <rect class="box" x="190" y="740" width="300" height="44" rx="4"/><text class="th" x="340" y="759" text-anchor="middle">Reviewed tree</text><text class="ts" x="340" y="775" text-anchor="middle">blockers fixed, on request only</text>
@@ -99,7 +100,9 @@
 <!-- gates into the reviewed tree -->
 <path class="arr" d="M132 694 V717 H340"/>
 <path class="arr" d="M548 604 V717 H340"/>
-<line class="arr" x1="340" y1="604" x2="340" y2="740" marker-end="url(#arrow)"/>
+<path class="arr" d="M340 604 V627 H440 V717 H340 V740" marker-end="url(#arrow)"/>
+<!-- working tree into test-plan -->
+<path class="arr" d="M236 514 V672 H248" marker-end="url(#arrow)"/>
 
 <!-- ship chain -->
 <path class="arr" d="M340 784 V807 H132 V830" marker-end="url(#arrow)"/>
