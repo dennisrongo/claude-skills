@@ -21,6 +21,9 @@ fails at launch on a customer's.
    install folder is part of the proof.
 5. The NSIS uninstaller leaves `HKCU\Software\<publisher>\<app>` holding the install folder, and the next install
    reuses it. After a test in a scratch folder, delete that key.
+6. A release build ignores a debug-only data-folder variable, so that proof run also creates `%APPDATA%\<identifier>` and
+   `%LOCALAPPDATA%\<identifier>`. Note whether they existed before, and remove them after only if the test made them.
+   Do this before an app ID change too: a real data folder under the old ID has to be moved, not left behind.
 
 Microsoft Store (EXE/MSI listing): the installer must work offline and silently, be signed, and stay at a fixed
 versioned URL. Keep a `tauri.microsoftstore.conf.json` with `webviewInstallMode: offlineInstaller` (about 300 MB) for
