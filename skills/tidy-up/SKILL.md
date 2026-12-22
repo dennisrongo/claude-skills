@@ -58,6 +58,12 @@ A task that stops early (blocked, abandoned) still tidies what it created; unpus
    renders, extracted archives, downloaded installers, build output the project ignores, logs, `*.bak` files.
    - ❌ Keep `render_v1.mp4` to `render_v9.mp4` "in case".
    - ✅ Keep the final render the user approved, delete the other eight, say so in the report.
+
+   Exception: while the work is uncommitted or unpushed, the environment its tests need (virtual env, test
+   dependencies) stays, because the next request is usually "commit and push" and the tests run again before that.
+   Too big to keep: delete it and put the command that rebuilds it in the report.
+   - ❌ Delete the virtual env with the scratch folder, then find at push time that the tests cannot run.
+   - ✅ `kept: .venv-test 1.2 GB - tests before the push`, removed after the push.
 6. **Stop what you started, by name.** Dev servers, watchers, local databases, containers, browser or preview tabs,
    port forwards, background shells: stop each by the PID, container id or tab you recorded. Never kill by image name
    (`taskkill /im node.exe`, `pkill node`): that takes the user's own processes with it.

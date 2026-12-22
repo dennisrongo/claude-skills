@@ -15,6 +15,9 @@ const CHANGING_TOOLS = /^(Edit|Write|NotebookEdit|EnterWorktree)$|delegate_task|
 const CHANGING_BASH =
   /\bgit\s+(worktree\s+add|commit|clone|checkout\s+-b|switch\s+-c|branch\s+\S|stash)|\b(mkdir|cp|mv|curl\s.*-[oO]|wget|unzip|tar\s+-?x|7z\s+x)\b|\b(cargo\s+(build|test|run|clean)|npm\s+(ci|install|i|run)|npx|pnpm|yarn|bun|pip\s+install|tauri|ffmpeg|docker\s+(run|compose|build))\b|\b(systemd-run|nohup|setsid|start-process)\b|\bssh\s|[^2&]>\s*[^&\s]/;
 
+// The report's title: "Tidy:" at the start of a line (bold or not), or a heading, with or without the colon.
+const TIDY_REPORT = /(^|\n)\s*(?:(?:#{1,6}\s+)?\**Tidy\**\s*:|#{1,6}\s+\**Tidy\**\s*(?:\n|$))/;
+
 function textOf(content) {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
@@ -52,11 +55,11 @@ function main(raw) {
     const content = entry.message.content;
     const text = textOf(content);
     if (text.trim()) lastText = text;
-    if (/(^|\n)\s*\**Tidy\**\s*:/.test(text)) changedSinceTidy = false;
+    if (TIDY_REPORT.test(text)) changedSinceTidy = false;
     if (changes(content)) changedSinceTidy = true;
   }
   if (!changedSinceTidy) return;
-  if (/(^|\n)\s*\**Tidy\**\s*:/.test(lastText)) return;
+  if (TIDY_REPORT.test(lastText)) return;
 
   process.stdout.write(JSON.stringify({
     decision: "block",
