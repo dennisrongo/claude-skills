@@ -93,6 +93,8 @@ The transparent overlay must not get the canvas background: `html:not(.overlay-w
 - **Don't put buttons inside a `<label>`.** A segmented control wrapped in a generic `<Field label>` component that renders `<label>` turns a click on the caption into a click on the first segment. Use a `<div>` with a caption span for button groups.
 - **Settings pages that switch sections** shift sideways when one section scrolls and the next doesn't. Put `scrollbar-gutter: stable` (`[scrollbar-gutter:stable]`) on the scroll container.
 - A dark app icon vanishes on a dark sidebar. Give it `dark:ring-1 dark:ring-line2`.
+- A focus ring drawn outside an element is cut off by a parent with `overflow-hidden` or `overflow-y-auto`. Give the scrolling box a few pixels of padding, or draw the ring inside with a negative `outline-offset`. Tab through every dialog to see it.
+- A `<dialog>` scrolls by itself. If its body scrolls too, there are two scrollbars in a small window. Let only one of them scroll.
 
 ## See-through overlay windows
 

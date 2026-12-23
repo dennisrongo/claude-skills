@@ -33,3 +33,4 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 - GTK shows a `title` tooltip on top of a popover opened from the same button. Drop the `title` while it is open.
 - Reopening within a moment after quitting, WebView2 sometimes waits 10 to 20 seconds for the browser process before it. After two seconds it never did (measured on a very busy PC). Give a check that restarts the app that much patience.
 - Timeouts on a busy computer are not findings. Look at what uses the processor before you believe a failure, and at the failure before you blame the load.
+- Never test "these changes are told once" of a file watcher by writing files: on a busy disk two writes can land further apart than the quiet time, and the test fails now and then. Test the merging by sending the events straight to the code, and with a real file only that a change is noticed at all.
