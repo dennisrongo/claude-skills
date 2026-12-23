@@ -18,6 +18,7 @@ Lets AI apps (Claude Code, Codex, ...) use the app's data. The app is its own se
 ## When the app and the server share one SQLite file
 
 - `journal_mode = WAL` and a `busy_timeout` let them read and write together. Switching to WAL is not covered by the timeout: two programs that start at once on a new file get "database is locked". Try the switch again for a few seconds, and keep a test that opens the file from several threads at once.
+- Wait longer for the lock while opening (20 s) than for a normal action (5 s). An open that gives up looks like a broken file and may offer to restore a copy, while the other program was only slow. A test that fails once, in the first run after a build, is often this: the machine was busy, and so will a user's be.
 - A change that reads first and then writes needs one `Immediate` transaction. A normal one fails as soon as another program wrote in between, without waiting.
 - Upgrade the schema inside such a transaction and read the version again after getting it, because the other program may have done the upgrade already. Make the copy from before the upgrade under a temporary name and rename it, so a half-written copy never looks like a good one.
 - To notice what the other program wrote, compare `PRAGMA data_version` every half second. It costs next to nothing.

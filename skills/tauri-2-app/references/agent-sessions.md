@@ -25,6 +25,7 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 - `PermissionRequest` carries no tool id. Remember a fingerprint of tool name and input to know which `PostToolUse` answers it.
 - A background session takes no text from outside. To answer, `claude stop <id>`, then `claude --bg --resume <conversation> …`. That makes a copy with a new id, so store the new one and accept hooks from either.
 - `claude agents --json --all` lists sessions. Ones open in a terminal are in the list too, without an `id`. Use it only for sessions that have been silent for a while; a computer that was switched off sends no last hook.
+- The lookup takes a moment, and a hook can report a step meanwhile. Pass along the session as it was read before the lookup, compare it inside the writing transaction, and drop the answer if anything changed. Otherwise a late "it ended" overwrites a newer step. Test it by reporting a step at several delays after the lookup starts (0 to 500 ms); only one of seven delays showed it.
 
 ## T3 Code
 
