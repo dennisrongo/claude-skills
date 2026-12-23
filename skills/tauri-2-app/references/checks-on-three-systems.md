@@ -1,0 +1,35 @@
+# The same real-app checks on Windows, macOS and Linux
+
+Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `shot`, and put what differs in one file per system with the same exports (window state, press the X, quit where it waits, list and click notifications, autostart entry, clean up). "It compiles there" found none of the faults below; running the checks there found all of them.
+
+## Reaching the window
+
+- **Windows**: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and CDP.
+- **macOS and Linux** have no remote debugging in the webview. Add a module behind `#[cfg(all(debug_assertions, not(windows)))]` that, only when an environment variable names a port, listens on 127.0.0.1 and takes one line of JSON each way: run this script, or do this. An `initialization_script` reports `console.error`, `error`, `unhandledrejection` and CSP refusals before the page runs. Prove that a release build does not contain it (search the binary for its variable name).
+
+## macOS, over ssh with somebody logged in
+
+- No other program may click or type without a permission given by hand. The app can do it to itself: build `NSEvent`s and hand them to `[window sendEvent:]` (mouse) and `[NSApp sendEvent:]` (keys). Page coordinates need the title-bar height added (`frame` minus `contentLayoutRect`).
+- A window that is not key swallows the first click. Wait for `isKeyWindow`, and look again **in the same message that clicks**, or two test windows steal the front from each other now and then.
+- One window can be in front, so run the checks one after the other.
+- `terminate:` from inside a Tauri event hangs. Use `performSelector:withObject:afterDelay:0`.
+- `takeSnapshotWithConfiguration:` gives pictures without the screen-recording permission, of hidden windows too.
+- Notifications need the bundle and a signature (`codesign -s -`), and a permission nobody can press. `requestAuthorization` with the *provisional* option needs no answer and delivers quietly, enough to list them and to hand the click to the delegate. The visible banner stays unverified; say so.
+- Give the test build its own identifier, so it never shares permissions or data with the real app.
+
+## Linux, in a container
+
+- Xvfb, openbox, `dbus-run-session` and a small stand-in for `org.freedesktop.Notifications` **per check**; then the checks can run at the same time. `xdotool` clicks, `xprop WM_STATE` tells minimized from open, `wmctrl -i -c` is the X, `import` takes pictures.
+- Without a graphics card the speed is not the speed of a computer with one. Measure there, but do not set limits by it.
+- Start the container with `--cap-add SYS_PTRACE` and `gdb` in it. Without that, a start that hangs leaves no stack trace ("ptrace: Operation not permitted"), and one that comes once in fifty starts may not come again.
+- The first start after a debug build can take from 6 to over 30 seconds on a busy disk (the program is over 500 MB). Wait for the port with a generous limit, and tell "the port never opened" (slow) from "the port answers, the page does not" (a real hang).
+- This does not cover GNOME, KDE or Wayland.
+
+## What only running it there showed
+
+- Quit in the Dock and logging out skip your closing code on macOS (see startup-and-closing.md).
+- After the last window closes, WebKit may still draw a frame and crash the app on quitting. On macOS, once the window is gone and all is saved, clean up and end the process in `RunEvent::ExitRequested { code: None, .. }`.
+- A Linux desktop does not take a notification away when the app ends. Keep the handle and close it, with a time limit.
+- GTK shows a `title` tooltip on top of a popover opened from the same button. Drop the `title` while it is open.
+- Reopening within a moment after quitting, WebView2 sometimes waits 10 to 20 seconds for the browser process before it. After two seconds it never did (measured on a very busy PC). Give a check that restarts the app that much patience.
+- Timeouts on a busy computer are not findings. Look at what uses the processor before you believe a failure, and at the failure before you blame the load.

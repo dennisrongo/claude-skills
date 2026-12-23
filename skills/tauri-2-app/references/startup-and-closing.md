@@ -40,3 +40,7 @@ Lessons from checking it:
 Docker is enough to check the real app: an image with `libwebkit2gtk-4.1-dev`, `libasound2-dev` (microphone), `xvfb`, `openbox`, `dbus-x11`, `xdotool`, `wmctrl` and `x11-utils`. `wmctrl -i -c <window>` is the X, `xprop -id <window> WM_STATE` says Normal or Iconic, and `import -window root` takes the picture. Set `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `LIBGL_ALWAYS_SOFTWARE=1`.
 
 A `.deb` lists only WebKit and GTK by itself. Check `ldd` and add the rest to `bundle.linux.deb.depends` (`libasound2` for `cpal`).
+
+## macOS: Quit in the Dock, logging out, shutting down
+
+These call `terminate:`, which ends a Tauri app without `CloseRequested`, so words that are not saved yet are lost. Tauri's delegate does not answer `applicationShouldTerminate:`; add it at `RunEvent::Ready` with `class_addMethod`, set the delegate again (AppKit looks at its methods only then), return `NSTerminateLater` (2) and quit your own way. If the person brings the app back meanwhile, answer `replyToApplicationShouldTerminate: NO`, or logging out stays stuck. Return `NSTerminateNow` once the window is gone. Test it by typing and quitting at once, with the fix and without.
