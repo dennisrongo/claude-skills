@@ -98,6 +98,7 @@ The transparent overlay must not get the canvas background: `html:not(.overlay-w
 - Escape in a menu inside a dialog closes the dialog too. Listen on `window` in the capture phase and stop the event there. Place the menu again with a `ResizeObserver` when its content changes.
 - A dialog that React removes at once cannot animate out. On `close`, wait for `Promise.allSettled(dialog.getAnimations().map(a => a.finished))` and unmount it then. Without an animation (`prefers-reduced-motion`, tests) that is at once.
 - Slim scrollbars with `::-webkit-scrollbar` look right on Windows and Linux. Leave macOS alone, where the system's own ones hide by themselves.
+- `line-clamp-*` works through `display: -webkit-box`, so `block` or `flex` on the same element switches it off without a warning. In a button, put the clamp on a `<span>` inside. Look at it with a text that is really long.
 - A `<dialog>` scrolls by itself. If its body scrolls too, there are two scrollbars in a small window. Let only one of them scroll.
 
 ## See-through overlay windows
