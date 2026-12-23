@@ -176,6 +176,24 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
   test can call it. Opening the stream is what triggers the macOS prompt, so start the meter
   from a user click. Needs `NSMicrophoneUsageDescription` and the `audio-input` entitlement.
 
+## A new version on top of data that people already have
+
+A release build uses the real data folder, so it can't be tried out next to an app that is in use.
+Rehearse a change of the database with a development build and a copy:
+
+- Copy an open SQLite file with `VACUUM INTO '<scratch>/app.db'` on a read-only connection. Copying the
+  file alone misses everything that is still in the `-wal` file, which can be nearly all of it.
+- Point the development build at the copy, and check that it can't touch the computer: no startup entry,
+  no registration in other apps. Then look at the window with that data, not only at made-up data.
+- Read values that a scan stores again after such an upgrade (`read_at = NULL`), and let the page cope
+  with stored values from before that lack the new fields.
+- Do not upgrade the file while the old version is open. It keeps writing in the old shape.
+- A program that runs can't be overwritten on Windows. Give the new one the old path only after the person
+  quits, because startup entries and MCP registrations point to that path.
+
+`tauri build` can rewrite `Cargo.toml` while it runs. With a build in the background, commit named files
+instead of `git add -A`, and restore that file afterwards.
+
 ## Build stamps
 
 `build.rs` that emits `cargo:rerun-if-changed=../.git/HEAD` (and friends) must check that
