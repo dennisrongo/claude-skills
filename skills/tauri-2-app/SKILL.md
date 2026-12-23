@@ -40,6 +40,13 @@ Read the ones the task touches.
 | [`preview-edit.md`](references/preview-edit.md) | An editor that previews when unfocused, selection in a filmstrip |
 | [`ai-cli-assistant.md`](references/ai-cli-assistant.md) | A chat panel that runs the user's own AI CLI on their document |
 | [`job-progress-and-onboarding.md`](references/job-progress-and-onboarding.md) | Progress for long jobs, first-run flow, global shortcuts |
+| [`agent-sessions.md`](references/agent-sessions.md) | Starting and following Claude Code and T3 Code sessions, one database shared by several programs |
+| [`mcp-and-start-screen.md`](references/mcp-and-start-screen.md) | An MCP server inside the app (`<app> --mcp`), a start screen without an empty window |
+| [`startup-and-closing.md`](references/startup-and-closing.md) | Opening with the computer, closing to the taskbar, one instance |
+| [`reminders.md`](references/reminders.md) | Daily reminders and notifications that react to a click |
+| [`large-data.md`](references/large-data.md) | Staying fast with thousands of files |
+| [`checks-on-three-systems.md`](references/checks-on-three-systems.md) | The same real-app checks on Windows, macOS and Linux |
+| [`store-release.md`](references/store-release.md) | Publishing, store packages, and linking a C++ library such as ONNX Runtime |
 | [`templates/`](references/templates/) | File templates, the source of truth for generated code |
 
 ## Step 1 — Resolve versions
@@ -87,7 +94,7 @@ Comments in generated code are rare: a `// SAFETY:` note on `unsafe`, an upstrea
 2. Frontend: `src/main.tsx`, `App.tsx`, `tauriReady.ts`, `hooks/useTauriCommand.ts`, `styles.css`.
 3. `src-tauri/`: `Cargo.toml`, `build.rs`, `tauri.conf.json`, `Info.plist`, `entitlements.plist`, `capabilities/default.json`, and `icons/`. Generate icons from the user's 1024×1024 PNG with `npx @tauri-apps/cli icon <png>`. A generated placeholder is a TODO in the report, not a finished icon.
 4. Rust core: `main.rs`, `lib.rs`, `error/`, `state/`, `storage/`, `settings/`, `platform/`, `commands/mod.rs` and `commands/system.rs`.
-5. Checkpoint: `npm install`, then `cd src-tauri && cargo check`. This runs `tauri-build`, which validates `tauri.conf.json` and the capability files and generates `gen/schemas/`. A schema or unknown-permission error is a JSON problem, so fix the JSON and not the Rust. Get this green before the optional modules, so errors stay in the core tree.
+5. Checkpoint: `npm install`, then `cd src-tauri && cargo check`. This runs `tauri-build`, which validates `tauri.conf.json` and the capability files and generates `gen/schemas/`. A schema or unknown-permission error is a JSON problem, so fix the JSON and not the Rust. `tauri build` and `tauri dev` reorder the features in `Cargo.toml`, so look at that diff before committing. Get this green before the optional modules, so errors stay in the core tree.
 6. Optional modules (`encryption/`, `tray.rs`, extra commands), then `tests/common/mod.rs` and at least one integration test, so CI has something to run.
 7. A requested first command or module, using the mode below.
 
@@ -137,6 +144,7 @@ And check what a grep can't. An item that needs the running app is `not run` whe
 - [ ] `identifier` is the user's, not a `com.example.*` placeholder.
 - [ ] No updater `pubkey` unless the user supplied it.
 - [ ] If the updater is wired, the tracked config has `endpoints: []` and no `createUpdaterArtifacts`, `tauri build --debug` works without `TAURI_SIGNING_PRIVATE_KEY`, and the local signed-artifact check ran, including the tampered byte.
+- [ ] Before the first release, a real update was installed on each system ("Proving an update really installs" in `updater-and-e2e.md`).
 - [ ] A `csp` of `null` is a decision recorded in the README.
 - [ ] Capabilities are per window, with no blanket `default` sets beyond those in the capability template.
 - [ ] `Info.plist` has a usage description for every permission the code requests, and `entitlements.plist` has only entitlements in use.
