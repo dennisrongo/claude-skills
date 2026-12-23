@@ -453,7 +453,7 @@ test('probe: a fresh headless session is read, registered, and its transcript re
   assert.deepEqual(r.snapshot.mcp, ['plugin_plug_a_server_q']);
   assert.equal(r.snapshot.chars.hooks, 400);
   const [call] = stub.calls();
-  assert.equal(path.resolve(call.cwd), path.resolve(work), 'the probe runs in the requested directory');
+  assert.equal(fs.realpathSync(call.cwd), fs.realpathSync(work), 'the probe runs in the requested directory');
   assert.ok(call.argv.includes('--session-id') && call.argv.includes('haiku'), call.argv.join(' '));
   assert.equal(call.configDir, home, 'with CONTEXT_DIET_HOME set the child writes its transcript under that home');
   const id = call.argv[call.argv.indexOf('--session-id') + 1];

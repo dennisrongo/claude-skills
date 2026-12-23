@@ -33,9 +33,11 @@ const QuoteCheck = Schema.Struct({ missing: Schema.Array(Schema.String) });
 const run = (cwd, file, args) =>
   new Promise((resolve) => {
     execFile(file, args, { cwd, maxBuffer: 32 * 1024 * 1024, timeout: 15 * 60 * 1000 }, (error, stdout, stderr) => {
-      resolve({ code: error ? (typeof error.code === 'number' ? error.code : 1) : 0, out: `${stdout}${stderr}` });
+      resolve({ code: error ? (typeof error.code === 'number' ? error.code : 1) : 0, out: `${stdout}${stderr}` || (error ? error.message : '') });
     });
   });
+
+const npmTest = (cwd) => (process.platform === 'win32' ? run(cwd, 'cmd.exe', ['/d', '/s', '/c', 'npm test']) : run(cwd, 'npm', ['test']));
 
 const summarize = (text) => {
   const lines = text.trim().split('\n');
@@ -102,7 +104,7 @@ export default T3.workflow(
       if (text.before === text.after) return yield* T3.stop(`skills/${payload.skill}/SKILL.md is the same at ${baseRef} and in the working tree; nothing to compare`);
 
       const tests = yield* T3.step('npm-test', { returns: Tests }, Effect.promise(async () => {
-        const result = await run(payload.project, 'npm', ['test']);
+        const result = await npmTest(payload.project);
         return { ok: result.code === 0, summary: summarize(result.out) };
       }));
 

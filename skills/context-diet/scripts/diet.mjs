@@ -26,8 +26,7 @@ const VERDICT_CODES = { pass: 0, fail: 3, 'not-observed': 4, incomplete: 5 }
 const verdictCode = (verdict) => (Object.hasOwn(VERDICT_CODES, verdict) ? VERDICT_CODES[verdict] : 3)
 
 const finish = (args, data, text, code = 0) => {
-  process.stdout.write((args.json ? JSON.stringify(data, null, 2) : text) + '\n')
-  process.exit(code)
+  process.stdout.write((args.json ? JSON.stringify(data, null, 2) : text) + '\n', () => process.exit(code))
 }
 
 const fail = (message) => {

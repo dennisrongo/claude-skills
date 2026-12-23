@@ -211,14 +211,13 @@ test('open: a second launch of the app overwrites server.json, and the helper pu
   const stub = await startStub((c) => {
     if (c.url === '/api/docs/create') return { status: 409, json: { success: false } };
     if (!c.body.includes('getDocs')) return ok(1);
-    return ok(opened ? [{ id: 'tldr:file:c', filePath: target }] : []);
+    const overwritten = fs.readFileSync(path.join(data, 'server.json'), 'utf8') !== original;
+    return ok(overwritten ? [{ id: 'tldr:file:c', filePath: target }] : []);
   });
-  let opened = false;
   const data = appData(stub.port);
   const original = fs.readFileSync(path.join(data, 'server.json'), 'utf8');
   const opener = path.join(tmp(), 'opener.js');
   fs.writeFileSync(opener, `require('node:fs').writeFileSync(require('node:path').join(process.env.TLDRAW_DATA_DIR, 'server.json'), '{"port":1,"token":"dead"}')`);
-  setTimeout(() => (opened = true), 1500);
   const r = await run(['open', 'clobbered', '--dir', dir], { TLDRAW_DATA_DIR: data, DRAW_OPTIONS_OPENER: opener, DRAW_OPTIONS_NO_LAUNCH: '', DRAW_OPTIONS_OPEN_WAIT: '8' });
   stub.server.close();
   assert.equal(r.code, 0);
