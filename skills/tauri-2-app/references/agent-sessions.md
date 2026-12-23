@@ -39,5 +39,6 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 
 - Most checks need no agent: run the app's real hook program with made-up events, and a small stand-in script for the CLI. That covers order, questions, failures, two sessions at once, and closing the app in the middle.
 - Then once with each real agent, in a throwaway repo with neutral text: start, question, answer, review. Compare `git status` and the branches of the main checkout before and after.
+- A check that makes the app ask an installed agent program waits for that program, not for the app. The same step took 5 to 12 s next to other work, so an 8 s limit failed once. Give it 30 s, and keep the short limits for what the app does alone.
 - For Claude Code, `CLAUDE_CONFIG_DIR` gives a separate configuration without touching the user's, but it is not signed in. Never copy credentials into it.
 - Afterwards remove the test sessions (`claude stop`, `claude rm`), the T3 project, and both sets of worktrees.

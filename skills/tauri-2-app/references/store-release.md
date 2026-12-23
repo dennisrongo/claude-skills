@@ -46,7 +46,8 @@ afterwards. `security-scoped` access, microphone and file dialogs still need a r
 - A CDP connection made while the window opens can stay attached to `about:blank`. Check `location.href` after
   connecting and reconnect.
 - To end a test instance, kill its process tree by the PID you started (`taskkill /pid <pid> /t /f`), wait for the exit,
-  then remove the folder with a few retries: WebView2 lets go of its files a moment later.
+  then remove the folder with retries at a fixed pause (every 0.5 s for up to 20 s):
+  WebView2 lets go of its files a moment later, on a busy machine several seconds later.
 - Run window checks on a quiet machine. A bundler or Gradle build next to them makes timeouts look like bugs.
 
 ## Downloaded models and other large files
