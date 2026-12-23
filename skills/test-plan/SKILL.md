@@ -20,7 +20,7 @@ The output is a list or a report. Don't write tests or edit code until the user 
 
 ### Phase 1 — Scope and surfaces
 
-Name the unit: a PR, branch, tag or module. Take the base from `gh pr view --json baseRefName`, else `git merge-base HEAD <default-branch>`; if neither resolves, stop and ask. State it in one line: *Planning tests for `feat/billing-v2` against `main` — 14 files changed.*
+Name the unit: a PR, branch, tag or module. Take the base from `gh pr view --json baseRefName`, else `git merge-base HEAD <default-branch>`; if neither resolves and no diff file was supplied, stop and ask. A diff or patch file the user hands you is itself the scope: its files are the changed set and there is no base to resolve, so say so instead of hunting for a checkout. State the scope in one line: *Planning tests for `feat/billing-v2` against `main` — 14 files changed.*
 
 Then list the surfaces touched, with the file that shows each. The surfaces decide what is Required.
 
