@@ -24,3 +24,9 @@ A window shows empty (white, or black on a dark system) for up to a second befor
 - Set the window's background colour to the theme's colour before it shows.
 - Put the logo and a moving bar into `index.html` itself, with their CSS and JS as own small files. Inline styles and scripts are blocked by a strict CSP in release builds only.
 - Let the bar show something in its very first frame. Many starts are over within 0.3 seconds.
+
+## Settings that another process reads
+
+Write settings one after the other (`written = written.then(write, write)`, where `write` takes the newest settings). Async commands run at the same time on a thread pool, so with two quick clicks the older choice landed last on the disk in 20 of 60 tries, while the window showed the newer one. For a permission the MCP process reads from that file this means "off" can stay on. Test it by clicking four choices in one go and reading the file.
+
+In checks, wait until the setting is on the disk before asking the other process, print its refusal, and do not run `cargo test` beside app checks: the build script needs a file the running app holds (`os error 32`), and cargo then prints all `cargo:rustc-env` lines, secrets included. Filter that output.
