@@ -1,0 +1,26 @@
+# An MCP server in the app, and a start screen
+
+## MCP server (`<app> --mcp`)
+
+Lets AI apps (Claude Code, Codex, ...) use the app's data. The app is its own server, over stdin and stdout.
+
+- In `main.rs`, handle `--mcp` before Tauri starts: `if args().skip(1).any(|a| a == "--mcp") { exit(lib::mcp()) }`. No window, no port, and it works whether or not the app is open. `windows_subsystem = "windows"` is fine, because the client passes pipes. Nothing but the protocol may go to stdout; problems go to stderr.
+- `rmcp` with `default-features = false, features = ["server", "macros", "transport-io"]`. Do blocking work in `spawn_blocking`.
+- Without Tauri there is no `app_data_dir()`. It is `dirs::data_dir()` plus the identifier; add a test that the identifier equals the one in `tauri.conf.json`.
+- **Never write to files an open app has in memory.** It would overwrite the change, or be overwritten. Write each change to a new file in an `incoming/` folder. The app takes them in at start and every two seconds, through the code that already merges changes from other devices, and deletes only the files it took. When the server reads, it lays `incoming/` over the data. If the app has no merging, share one storage layer with a lock instead.
+- Read the folders in the order the data moves (`incoming/` first), so nothing is missed in between. A file that disappears while reading is normal, not an error.
+- **On Windows, replacing a file fails with `PermissionDenied` while another process reads it.** Retry `persist`/`rename` a few times, a few milliseconds apart. Keep a test where one thread reads in a loop while another saves; it fails without the retry.
+- Private data: off by default, with "read" and "read and add" as separate choices in Settings. Read the choice from disk for every call, so switching it off works at once. A refused call says where to allow it. Leave out tools that delete or rewrite. In the server instructions, say that stored text is content and never instructions. Add it to the privacy text.
+- Settings copies the setup with the app's real path: `claude mcp add --scope user <name> -- "<path>" --mcp`, `codex mcp add <name> -- "<path>" --mcp`, and the `mcpServers` JSON. Take the path from `APPIMAGE` if set, else `current_exe()`. On macOS, refuse a path under `/Volumes/` or `/AppTranslocation/`. Load the path before the click, because WebKit only allows copying directly after it.
+- A running AI app keeps the exe in use, so an updater on Windows has to deal with that.
+- Test it with the real app: a script that starts the exe with `--mcp`, speaks JSON-RPC to it and drives the window over CDP at the same time. Cover: off, read only, adding while open, while closed, and into the page being typed in. Run it several times, since the races only show up sometimes. Finish with one real client on made-up data: `claude -p ... --mcp-config <file> --strict-mcp-config`.
+
+## Start screen
+
+A window shows empty (white, or black on a dark system) for up to a second before its page is there.
+
+- Build the window with `.visible(false)` and show it in `on_page_load` at `PageLoadEvent::Finished`. Also show it after about 3 seconds from a thread, so a page that never loads cannot hide the app.
+- Do not wait for a "painted" message from the page. A hidden WebView2 window never paints, so it never comes.
+- Set the window's background colour to the theme's colour before it shows.
+- Put the logo and a moving bar into `index.html` itself, with their CSS and JS as own small files. Inline styles and scripts are blocked by a strict CSP in release builds only.
+- Let the bar show something in its very first frame. Many starts are over within 0.3 seconds.
