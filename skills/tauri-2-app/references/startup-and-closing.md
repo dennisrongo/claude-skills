@@ -1,0 +1,42 @@
+# Opening with the computer, closing to the taskbar, one instance
+
+Settle the wording first: "minimize to the taskbar" is a minimized window with its button still there; the tray is an icon next to the clock. GNOME shows no tray without an extension.
+
+## The X minimizes, quitting is separate
+
+- Let the page decide in `onCloseRequested`: ask a Rust command `closing()`. It minimizes the window and returns `false` (the page saves and calls `preventDefault`), or returns `true` when the app is really quitting. A page that failed to load has no listener, so its X still closes the app.
+- A close request while the window is already minimized means quit. It can only come from the taskbar's or the dock's own menu, and without it people cannot get rid of the app there.
+- Wayland never reports a minimized window. Remember "put aside" in a flag, clear it on `WindowEvent::Focused(true)`, and use it next to `is_minimized()`.
+- `quit()` sets a `leaving` flag and calls `window.close()`, so the last save and sync run in the same place as before. Give people Ctrl/Cmd+Q and a visible "Quit".
+- **macOS: the default menu's Quit ends the process without a close request**, so unsaved work is lost. Take the last item out of `Menu::default(app)`'s first submenu and add a `MenuItem` with `CmdOrCtrl+Q` that calls `quit()`. Handle `RunEvent::Reopen` for clicks on the Dock icon.
+- `isVisible` is false for a minimized window on macOS. Do not use it to tell whether the app was opened again; use the flag.
+- An app that stays open for days needs a look at everything it computes at start, like "today". Refresh it on `visibilitychange`.
+
+## Opening with the computer
+
+- Start with `--minimized`. Build the window with `.visible(false).focused(false)`, call `minimize()` before `show()`. The single-instance callback must ignore a second start that has this argument.
+- `tauri-plugin-autostart` and `auto-launch` turn the entry on again even when the person switched it off in Task Manager. With "on by default" that means at every start. Write the entry yourself (about 100 lines): Windows `HKCU\...\CurrentVersion\Run`, value named after `productName` so the NSIS uninstaller removes it; macOS a plist in `~/Library/LaunchAgents` with `AssociatedBundleIdentifiers`; Linux `~/.config/autostart/<app>.desktop` with `TryExec`.
+- Windows: an odd first byte in `Explorer\StartupApproved\Run` means the person turned it off there. Respect it, show the switch as off, and clear it only when they turn it on in the app.
+- Rewrite the entry at start when the app's path changed (moved, AppImage). On macOS skip `/Volumes/` and `/AppTranslocation/` paths.
+- Development builds must not touch the real entry. Tests use their own registry key or folder, removed afterwards.
+- Mac App Store: opening at login needs the person's consent (2.4.5) and the sandbox blocks LaunchAgents. Hide the setting when `APP_SANDBOX_CONTAINER_ID` is set.
+
+## One instance, also in tests
+
+`tauri-plugin-single-instance` goes by the config's `identifier`. For a test copy change it before `build()`: `context.config_mut().identifier = ...`. Then a test never meets the real app, and a second start can be tested too.
+
+Testing on Windows: `(Get-Process -Id <pid>).CloseMainWindow()` is the X. `taskkill` without `/f` also closes the plugin's hidden window.
+
+Lessons from checking it:
+
+- WebView2 does not report a minimized page as hidden. Use the window's blur and focus events.
+- .NET's `MainWindowHandle` returns the single-instance plugin's hidden window once the real one is minimized. Find the window by title and process id with `EnumWindows`.
+- macOS cannot minimize a window that was never shown. An app opened by the computer there has no window at all, only its Dock icon.
+- Checks that run at the same time each need their own debugging port. A run that was cut off leaves `msedgewebview2.exe` processes that keep the port; the next start then looks 30 s slow. End them by the test folder in their command line.
+- `quit` sent before the page is listening is lost. Wait for a real button, not for the root element.
+
+## Linux in a container
+
+Docker is enough to check the real app: an image with `libwebkit2gtk-4.1-dev`, `libasound2-dev` (microphone), `xvfb`, `openbox`, `dbus-x11`, `xdotool`, `wmctrl` and `x11-utils`. `wmctrl -i -c <window>` is the X, `xprop -id <window> WM_STATE` says Normal or Iconic, and `import -window root` takes the picture. Set `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `LIBGL_ALWAYS_SOFTWARE=1`.
+
+A `.deb` lists only WebKit and GTK by itself. Check `ldd` and add the rest to `bundle.linux.deb.depends` (`libasound2` for `cpal`).

@@ -53,6 +53,46 @@ Read this before wiring the updater or verifying UI in a running app, on Windows
 4. **Negative test:** flip one byte of the artifact, restart, and download again. It must end
    in the signature error and never reach "ready".
 
+Better than a saved endpoint: two env variables that only debug builds read, one for the address
+of `latest.json` and one for the public key. A script then uses a throwaway key and never touches the real one.
+
+Also test, because each was a real gap:
+
+- **Replay.** Serve the old, correctly signed file under a higher version number. Only
+  `requireSignedVersion: true` refuses it; the version then sits inside the signature.
+- **A version that is out for one system only.** `TargetNotFound` and `TargetsNotFound` mean "no news", not an error.
+- A connection that breaks off, and no internet at all.
+
+## Proving an update really installs
+
+The checks above stop before Restart. Do this once per system before the first release:
+
+1. Build 1.0.0 and 1.0.1 with `tauri build --debug --bundles nsis|app|deb --config <file>`, where the file sets another
+   `productName`, `identifier`, **`mainBinaryName`**, a throwaway `pubkey` and an `http://127.0.0.1` endpoint. The user's
+   own copy is never touched. Build the page of each version into its own `frontendDist`.
+2. Install 1.0.0, write something, update, and check: the old process ended, one new process, the version of the
+   file on disk, the words, the "updated" message, the window in front.
+3. On macOS and Linux nothing can press the page's buttons easily. Put a small script into the 1.0.0 page of the test
+   build that presses Update and Restart. Start the Mac app with `open`: started directly over ssh, its timers may not run.
+4. On Linux, answer the password question with a polkit rule that says yes, then once with one that says no.
+5. Uninstall with PowerShell (`Start-Process -Wait uninstall.exe -ArgumentList /S`). Git Bash turns `/S` into a path.
+
+**Windows: helper processes make the update hang.** Tauri's NSIS installer asks the Restart Manager to close every
+process that has the program open and waits 30 s for ones without a window, such as `<app> --mcp` started by an AI app.
+The update took 50 s instead of 6. End the app's other copies (same full path, other process id) right before `install`.
+
+## What is new
+
+- Keep `releases/<version>.md` in the repo: title, one sentence, `##` sections with points. The release tool refuses to
+  build without it, puts it in `latest.json`, and Vite's `define` builds it into the app, so notes also show offline.
+- Save the last version that ran. A first start of a new version says "updated to X" with a link to the notes, once.
+- The installer passes on the arguments of the old process. After `--minimized` the updated app would come back
+  minimized, so bring the window up on that first start.
+- Before `install`, save everything and finish a running sync. If saving fails, the update waits.
+- A native `<dialog>` needs `margin: auto` again after a CSS reset, and it covers toasts: put the state inside the dialog,
+  and dismiss the toast that led to it.
+- Build the list statelessly from the files and `.sig`s present, so three computers can add their part in any order.
+
 Windows gotcha: `WinError 10013` on bind means the port is in a Hyper-V reserved range. Check
 with `netsh int ipv4 show excludedportrange protocol=tcp` (8765 and 50000-50059 are common),
 or let the OS pick one with `bind(('127.0.0.1', 0))`.
