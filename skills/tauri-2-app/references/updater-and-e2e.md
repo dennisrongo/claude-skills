@@ -118,6 +118,9 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 - The page can be reached a moment before Tauri has put its bridge into it. A first call then fails now and then with
   "Cannot read properties of undefined (reading 'invoke')". After connecting, wait until `window.__TAURI_INTERNALS__?.invoke`
   exists, once, in the shared helper.
+- **Wait for the window, not for the data, before the next click.** A check that asks the backend passes before the list is drawn
+  again, so `querySelector('.row button').click()` hits the row that was just removed. Click by a label that names the item
+  (`Mark as done: <text>`), or wait until its text is on the page.
 - Two copies of the app with different debugging ports can't be open together: they share one web view folder, and
   the second window never appears. Run such scripts one after the other. A copy without a port (the installed app) is no problem.
 - Every window shows up as a `page` with the same title. Pick the window by evaluating
