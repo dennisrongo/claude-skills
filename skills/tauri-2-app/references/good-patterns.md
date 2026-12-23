@@ -44,6 +44,14 @@ A release build on Windows has no stdout, so without a file there is nothing for
 - **UI:** a Logs row on the About page with the path and a "Show log file" button that reveals the newest file (`explorer /select,` via `raw_arg`, `open -R`). Add one line telling users to attach it to a report.
 - **Test** the writer with an injectable clock (`fn() -> NaiveDate`): old files deleted and unrelated files kept, a new file at midnight, the cap with its note, and a restart on a capped day staying under the cap.
 
+## Rename in place with a double click
+
+- When one click already opens the item, the first click can replace the page under the pointer, so `onDoubleClick` on the name never fires. Catch it above the page: a capturing click handler on the container remembers the last click on a `[data-name]` element (id, time, position) and treats a second click within 500 ms and 5 px as the double click. Skip clicks with `detail === 0`, which come from the keyboard.
+- Draw the field over the text with the same font and negative margins equal to its padding and border, so nothing moves. Check the height of the row before and after, and look at a picture: the field must not cover the next line.
+- Select the text on open, save on Enter and on blur, keep the old name on Escape and when it is empty, and ignore Enter while `isComposing`. Offer Rename in the right-click menu too, since a double click can't be discovered.
+- When a narrow layout hides the name, rename where the name is shown.
+- In a test, use real mouse events over CDP and wait until a moving row has settled.
+
 ## Replace the webview's right-click menu
 
 WebView2 and WKWebView show their browser menu in release builds too, and its Back and Refresh reload the app and drop unsaved state. Turn it off in every window and offer the app's own menus (rename, move, delete, show in Explorer or Finder).
@@ -52,7 +60,7 @@ WebView2 and WKWebView show their browser menu in release builds too, and its Ba
 - Fallback: in a text `input` or `textarea`, Cut, Copy, Paste and Select all. Where text is selected, Copy. Anywhere else, nothing.
 - Cut and Copy: `document.execCommand("cut" | "copy")` on the focused field. Paste: `document.execCommand("insertText", false, text)`, which keeps the field's undo history and fires React's `onChange`. Get the text from a Rust command (`tauri-plugin-clipboard-manager`, `app.clipboard().read_text()`). The page can't read the clipboard without a permission prompt, and a command needs no JS capability.
 - Work out whether Cut and Copy are enabled when the menu opens, from `selectionStart`/`selectionEnd`. In Chromium, a right-click outside the selection moves the caret first, so they're correctly off then. When testing, right-click on the selected text.
-- App menus: a component's `onContextMenu` calls a shared `open(e, label, items)`. Draw one popup in a portal with `position: fixed`, clamp it to the window, and let it flip up near the bottom. Focus the first item and handle arrows, Home/End, Esc and Tab, then give focus back. Close it on outside `mousedown` (bubble phase on `document`, so a "…" toggle button can stop it), on resize, on window blur, and on scroll unless the scroll is inside the menu. Highlight the row while its menu is open.
+- App menus: a component's `onContextMenu` calls a shared `open(e, label, items)`. Draw one popup in a portal with `position: fixed`, clamp it to the window, and let it flip up near the bottom. Focus the first item and handle arrows, Home/End, Esc and Tab, then give focus back. Close it on outside `mousedown` (bubble phase on `document`, so a "…" toggle button can stop it), on resize, on window blur, and on scroll only when the scrolled element contains the menu's anchor. Reacting to every scroll outside the menu also hears a dialog that is still fading out, and the menu closes right after it opens, now and then. Highlight the row while its menu is open.
 - A submenu (Move to › folders) works better in a narrow sidebar as a page that replaces the items, with a Back row (Esc and ← go back), than as a flyout. Focus the current choice when it opens, and the item that opened it on Back.
 - The Menu key and Shift+F10 also fire `contextmenu`, sometimes at 0,0. Anchor the menu to the element's rect then.
 - Run side effects (focus, callbacks) in the close handler, never inside a `setState` updater: StrictMode runs updaters twice.
