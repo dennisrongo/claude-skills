@@ -1,11 +1,8 @@
 # NextAuth (Auth.js v5) configuration
 
-Two files, by design:
+`src/auth.config.ts` is edge-safe and used by the middleware. `src/auth.ts` adds the Prisma adapter and the Credentials `authorize`, and is used by Route Handlers. The middleware's Edge runtime can't load Prisma, so they stay two files.
 
-- **`src/auth.config.ts`** — Edge-safe. Providers, callbacks, page mappings. **No DB imports.** Consumed by `middleware.ts`.
-- **`src/auth.ts`** — full config. Imports `auth.config.ts`, adds the Prisma adapter, adds `authorize` for Credentials (which needs `db` + `bcryptjs`). Consumed by Route Handlers and server components.
-
-The split is mandatory because middleware runs on the Edge runtime, which can't import the Prisma client (Node-only). Collapsing them produces a confusing "module not found in edge runtime" error at build time.
+In the `authorized` callback below, replace the `/app` and `/admin` prefixes with a deny-by-default gate on the project's real paths, as described in [`middleware.md`](middleware.md). As written, a page at `/dashboard` is not gated.
 
 ## `src/auth.config.ts` (EDGE-SAFE)
 
@@ -66,12 +63,7 @@ export default {
 } satisfies NextAuthConfig;
 ```
 
-**Edge-safety checklist for this file:**
-
-- No `import { db } from '@/lib/db'`.
-- No `import { PrismaAdapter } from '@auth/prisma-adapter'`.
-- No `import bcrypt from 'bcryptjs'`.
-- No `import { auth } from '@/auth'` (circular).
+This file imports nothing from `@/lib/db`, `@/auth`, `@auth/prisma-adapter`, `bcryptjs` or `next/headers`.
 
 ## `src/auth.ts` (full config, Node-only)
 
@@ -136,7 +128,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 export { GET, POST } from '@/auth';
 ```
 
-That's the entire file. NextAuth's `handlers` is `{ GET, POST }`, and `auth.ts` re-exports them. The catch-all route gets every `/api/auth/*` request (sign-in, callback, CSRF, session, etc.).
+`auth.ts` above exports `handlers`, not `GET` and `POST`. Either destructure here (`import { handlers } from '@/auth'; export const { GET, POST } = handlers;`) or add `export const { GET, POST } = handlers;` to `auth.ts`.
 
 ## `src/types/next-auth.d.ts`
 
@@ -168,11 +160,3 @@ declare module 'next-auth/jwt' {
   }
 }
 ```
-
-Without this file, TypeScript thinks `session.user.id` is `undefined`.
-
-## Forbidden in `auth.config.ts`
-
-- Importing `@/lib/db`, `@/auth`, `@auth/prisma-adapter`, `bcryptjs`, or anything that pulls in Node-only modules.
-- Defining the Credentials `authorize` here (it needs the DB).
-- Any logic that calls `cookies()` or `headers()` from `next/headers` — those are server-only.

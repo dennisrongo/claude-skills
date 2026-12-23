@@ -32,8 +32,6 @@ function loadEnv() {
 export const env = loadEnv();
 ```
 
-**Why:** misconfiguration (missing `AUTH_SECRET`, malformed `DATABASE_URL`) blows up at startup with a clear error, not via a confusing 500 on the first auth check or DB query.
-
 ## `.env.example` (committed — NO secret values)
 
 ```dotenv
@@ -56,7 +54,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:5432/{{project_db}}
 # AUTH_GOOGLE_SECRET=
 ```
 
-`.env`, `.env.local`, `.env.*.local` go in `.gitignore`. Only `.env.example` is committed. **`AUTH_SECRET` must never have a real value in `.env.example`** — leave it empty with a comment showing how to generate one.
+`.env`, `.env.local` and `.env.*.local` go in `.gitignore`. `AUTH_SECRET` stays empty in `.env.example`.
 
 ## `src/lib/utils.ts`
 
@@ -69,7 +67,7 @@ export function cn(...inputs: ClassValue[]): string {
 }
 ```
 
-That's the entire file. No bag of unrelated helpers — those go in `src/lib/formatters/` or feature-local utility files.
+Other helpers go in `src/lib/formatters/` or beside their feature.
 
 ## `src/lib/api-auth.ts` (Route Handler auth helper)
 
@@ -141,8 +139,6 @@ export function formatRelative(value: string | Date): string {
   return formatDistanceToNow(d, { addSuffix: true });
 }
 ```
-
-**No `moment`. Anywhere. Ever.** ESLint's `no-restricted-imports` blocks new imports of it.
 
 ## `src/components/UnsavedChangesWarning.tsx`
 

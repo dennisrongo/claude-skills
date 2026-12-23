@@ -1,6 +1,6 @@
 # An AI chat that edits the user's document through their own CLI
 
-Pattern for a writing assistant: a chat panel beside an editor that runs the Claude Code or Codex CLI the user already has installed and signed in to, so it bills their subscription and needs no API key in the app. The CLI edits a private copy of the document and the app syncs those edits back.
+A chat panel beside an editor that runs the Claude Code or Codex CLI the user already has installed and signed in to, so it bills their subscription and needs no API key in the app. The CLI edits a private copy of the document and the app syncs those edits back.
 
 ## Off by default, opt in from Settings
 
@@ -26,14 +26,14 @@ A setting (`assistantEnabled: false` by default) gates the whole feature: the he
 7. Codex wraps every command in a shell: `/bin/zsh -lc '…'` on macOS, `"C:\…\pwsh.exe" -Command "…"` on Windows (a quoted path), and the command may come as a string or an argument array. Unwrap all of these before showing "Running …", or the step list shows the user's home path.
 8. Finish: settle running steps, strip the `<next>` block into suggestions, save the CLI session id per provider (clear it when a resume fails), set the undo snapshot when the document changed, emit the whole chat.
 
-## Prompt rules that work
+## Prompt rules
 
 - Tell it the file is the only thing it may edit and that saving it is how it changes the document; ask for small targeted edits that keep the user's wording, then one or two lines on what changed.
 - Selected text goes in `<context>` blocks labelled with where it came from (the section title), apart from what the user typed.
 - Ask for 2–3 next requests in a `<next>` block at the end and show them as chips (Tab picks the first). While a reply streams, hide a `<next>` block that has started arriving, including a partial `<ne` tag.
 - When the user switches provider mid-chat, the new one's first turn gets a short recap of the earlier messages.
 
-## UI (Obsidian-plugin style)
+## UI
 
 - Right panel (~360 px) with New chat and close. User bubbles right-aligned in the accent tint; assistant replies with a "Claude · Haiku" label, Markdown, and an "Edited" badge.
 - Tool steps as a dotted list: green dot done, spinner running, red ✕ failed; consecutive identical steps collapse to "×N"; subagent steps fold away.

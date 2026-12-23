@@ -1,6 +1,6 @@
 # Domain API slice template (injected endpoints)
 
-One file per domain. Imports the shared `api` and calls `api.injectEndpoints(...)`. Never calls `createApi`.
+One file per domain, injected into the shared `api`.
 
 ## Example: `src/redux/api/customersApi.ts`
 
@@ -67,9 +67,4 @@ export const {
 } = customersApi;
 ```
 
-**Don't forget:** add `'Customer'` and `'Customers'` to `TAG_TYPES` in `src/redux/api/tags.ts`. TypeScript will error on the `providesTags` / `invalidatesTags` lines until you do.
-
-**Forbidden:**
-- `createApi(...)` in this file — only the base does that.
-- `any` in the generic slots (`build.query<any, any>`). Type both sides.
-- `transformResponse` that does data mangling that should be the backend's job. Use it only when the contract truly demands it (renaming a field that the backend can't change, unwrapping a `{ data: ... }` envelope, etc.).
+Add `'Customer'` and `'Customers'` to `TAG_TYPES` in `src/redux/api/tags.ts`; TypeScript rejects the tag lines until you do. Type both generic slots of every endpoint. Use `transformResponse` only when the response shape can't be changed at the source.

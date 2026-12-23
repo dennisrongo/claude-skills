@@ -79,11 +79,4 @@ const config: Config = {
 export default config;
 ```
 
-**Do NOT add to `extend`:**
-- Dozens of custom spacing values. Tailwind's defaults cover almost every case.
-- Commented-out animation entries.
-- Custom widths/heights named after pixel counts. Use the arbitrary `[Npx]` syntax for one-off needs.
-
-**Add to `extend.colors` only:**
-- Brand colors with a project prefix.
-- Semantic colors that the design system actually uses across multiple components.
+For Tailwind v3 only. Extend it with prefixed brand colors and semantic colors used across components; use `[Npx]` for one-off sizes.

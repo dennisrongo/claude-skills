@@ -1,6 +1,6 @@
 # Route group layouts
 
-Group layouts are **server components** that render zero data — they just delegate to a `'use client'` shell. Pages inside the group are `'use client'`.
+Group layouts are server components that load no data and render a client shell. They don't call `auth()`, `db` or `redirect()`, because the middleware has already gated the request, and they aren't marked `'use client'` themselves.
 
 ## `src/app/(public)/layout.tsx` (SERVER, zero data)
 
@@ -25,8 +25,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return <AppShell>{children}</AppShell>;
 }
 ```
-
-**No `await auth()` here.** The middleware already gated the request. Calling `auth()` again from this layout adds a round-trip and doesn't change the outcome.
 
 ## `src/app/(app)/_components/AppShell.tsx` (CLIENT, holds interactive UI state)
 
@@ -120,11 +118,4 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
 
 ## `src/app/(admin)/layout.tsx` (OPTIONAL, SERVER)
 
-Same shape as `(app)/layout.tsx`. The role check happens in `middleware.ts` (Variant B in [`middleware.md`](middleware.md)); this layout just renders an admin-flavored shell.
-
-## Forbidden in any layout
-
-- `await auth()` — duplicates middleware's job.
-- `await db.*` — server data fetching is banned.
-- `'use client'` directly on a `layout.tsx` — push interactive chrome into a client child.
-- `redirect()` — middleware handles all redirects.
+Same shape as `(app)/layout.tsx`. The role check is in Variant B of [`middleware.md`](middleware.md).

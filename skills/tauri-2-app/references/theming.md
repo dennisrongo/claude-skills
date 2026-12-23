@@ -4,8 +4,7 @@ Use this when the app needs a polished look that follows the OS light/dark mode,
 
 ## Tailwind v4 setup
 
-- Install `tailwindcss` and `@tailwindcss/vite`, and add `tailwindcss()` to the Vite plugins. v4 needs no `tailwind.config.js`, `postcss.config.js` or `autoprefixer`. Those are v3 leftovers.
-- `src/styles.css` starts with `@import "tailwindcss";`.
+Install `tailwindcss` and `@tailwindcss/vite`, add `tailwindcss()` to the Vite plugins, and start `src/styles.css` with `@import "tailwindcss";`. v4 needs no `tailwind.config.js`, `postcss.config.js` or `autoprefixer`.
 
 ## Tokens: CSS variables, mapped once
 
@@ -44,19 +43,19 @@ Tailwind v4 emits its utilities inside `@layer utilities`, and **an unlayered ru
 button, input, select, textarea { font: inherit; color: inherit; }   /* unlayered: WRONG */
 ```
 
-silently overrides `text-on-accent`, `text-fg2`, `text-err`, `text-helper` and `font-mono` on every button and input. Nothing errors, so you only notice in a screenshot that the primary button text is the wrong colour. Wrap `html`/`body`/element resets in `@layer base { … }`, and component classes (`.field`, `.kbd`) in `@layer components { … }`. Leave a rule unlayered only when it must win, such as the `:focus-visible` ring.
+silently overrides `text-on-accent`, `text-helper` and `font-mono` on every button and input, and nothing errors. Wrap `html`/`body`/element resets in `@layer base { … }`, and component classes (`.field`, `.kbd`) in `@layer components { … }`. Leave a rule unlayered only when it must win, such as the `:focus-visible` ring.
 
-When you move resets into a layer, re-check every screen: classes the reset used to mask (here, a forgotten `font-mono` on the editor textarea) suddenly take effect.
+When you move resets into a layer, re-check every screen: classes the reset used to mask take effect.
 
-The flip side: the unlayered `:focus-visible { box-shadow: … }` ring also beats `focus-visible:shadow-none` on elements that must not show it (a full-height editor textarea, a scroll container that takes focus), and you get a coloured frame around the whole editor. Use Tailwind's important modifier there: `focus-visible:shadow-none!`.
+The unlayered `:focus-visible { box-shadow: … }` ring also beats `focus-visible:shadow-none` on elements that must not show it (a full-height editor textarea, a scroll container that takes focus). Use Tailwind's important modifier there: `focus-visible:shadow-none!`.
 
 Verify with the computed style, not by eye: `getComputedStyle(button).color` must match the token.
 
 ## Bundled fonts
 
-A desktop app shouldn't depend on system fonts or a font CDN. Segoe UI and SF look different, and a CDN breaks offline. Bundle the fonts as npm packages so Vite copies the `woff2` files into `dist`:
+System fonts differ per OS and a font CDN breaks offline. Bundle the fonts as npm packages so Vite copies the `woff2` files into `dist`:
 
-- Use the `@fontsource-variable/*` packages, which are OFL-licensed: `inter`, `jetbrains-mono` and `source-serif-4` make a premium-looking set for UI, code and serif. Import the variable CSS once from a `fonts.ts` in `main.tsx`. For Inter and Source Serif 4, import `opsz.css` plus `opsz-italic.css`: the optical-size axis gives large text the tighter display cut and 13px UI text the roomier text cut, automatically. The family names carry a ` Variable` suffix (`"Inter Variable"`).
+- Use the `@fontsource-variable/*` packages, which are OFL-licensed: `inter` for UI, `jetbrains-mono` for code and `source-serif-4` for serif text. Import the variable CSS once from a `fonts.ts` in `main.tsx`. For Inter and Source Serif 4, import `opsz.css` plus `opsz-italic.css`: the optical-size axis gives large text the tighter display cut and 13px UI text the roomier text cut, automatically. The family names carry a ` Variable` suffix (`"Inter Variable"`).
 - Keep the stacks in one exported constant (`FONT_STACKS`), and mirror it in the `@theme` `--font-sans` / `--font-serif` / `--font-mono` tokens, with system fonts as the fallback.
 - The full set of subsets is about 1.8 MB. Each window loads only the unicode ranges its text uses.
 - **Re-measure when fonts load.** Anything that measures rendered text (scroll positions, word offsets, virtualized rows) may measure the fallback font first. Add a counter bumped by `document.fonts.ready` and `document.fonts` `loadingdone` to the layout key.
@@ -66,7 +65,7 @@ A desktop app shouldn't depend on system fonts or a font CDN. Segoe UI and SF lo
 
 ## Theme before first paint, per window
 
-All windows load the same `index.html`, so pick the theme in an inline `<head>` script **before** React mounts. That avoids a white flash, and the script can read the Tauri window label:
+All windows load the same `index.html`, so pick the theme in an inline `<head>` script before React mounts. That avoids a white flash, and the script can read the Tauri window label. This replaces the simpler script in [`templates/vite-and-tsconfig.md`](templates/vite-and-tsconfig.md) when a window has a fixed theme; keep that one's `localStorage` check if the user can override the OS theme:
 
 ```html
 <script>

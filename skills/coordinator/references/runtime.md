@@ -19,8 +19,8 @@ instead.
 
 - A worker's worktree starts at the commit its parent session is on, without uncommitted edits. When a lane needs the
   pinned base instead, its first step is `git fetch origin && git switch -c <lane-branch> <base-sha>`.
-- A fresh worktree has no installed dependencies, so each lane installs its own.
-  ❌ Symlinking `node_modules` from the main checkout. ✅ A real install in the worktree.
+- A fresh worktree has no installed dependencies, so each lane does a real install. Symlinking `node_modules` from the
+  main checkout breaks builds.
 - On Windows, git fails on paths over 260 characters unless `core.longpaths` is true.
 
 ## Unknowns to check on your tool

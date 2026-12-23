@@ -1,6 +1,8 @@
 ---
 name: my-skill-name
-description: One sentence describing what this skill does AND when to use it. Be specific about trigger phrases. Make sure to use this skill whenever the user mentions [X], [Y], or [Z], even if they don't explicitly ask for a "[skill name]".
+description: >-
+  What this skill produces and its scope, in one sentence, without the steps. Use this skill whenever the user says
+  "[phrase]", "[phrase]", "[phrase]" - even if they don't name the skill. Not for [near neighbor] ([other-skill]).
 metadata:
   clawhub:
     private: true
@@ -8,38 +10,24 @@ metadata:
 
 # My Skill Name
 
-A short paragraph explaining what this skill is and when it applies.
+One or two sentences: the goal, and anything that sets the scope.
 
-## When to use this skill
+## Workflow
 
-- Trigger condition 1
-- Trigger condition 2
-- Trigger condition 3
+1. The first step, with the exact command where it matters.
+2. The next step, with the check that shows it worked.
+3. Any action that needs the user's yes, and what counts as one.
 
-## Instructions
+## Output
 
-Step-by-step guidance for Claude on how to handle the task.
+```
+The template the result has to fill in, one slot per required element.
+```
 
-1. First, do X.
-2. Then, do Y.
-3. Finally, do Z.
-
-## Examples
-
-### Example 1: [scenario]
-
-**User:** "..."
-
-**Claude:** [what the ideal response looks like]
-
-## Notes
-
-Any caveats, edge cases, or things to watch out for.
-
-<!-- Author reminders (delete before shipping):
-- Description carries 3+ concrete trigger phrases — it's the only field Claude reads to decide.
-- Give every rule that matters a ❌/✅ pair (same output done badly, then well).
-- Any assertion the skill asks for needs an evidence gate — name the check that licenses it.
-- Report-producing skills: state "zero findings is a valid outcome".
+<!-- Delete before shipping. The rules are in skills/write-a-skill/SKILL.md:
+- Keep only what a capable model could not know or would get wrong.
+- Triggers go in the description (three or more), not in a "When to use" section.
+- State each rule once, with its reason. Say what evidence a claim needs.
+- Where they apply: zero findings is a valid result; an unobserved check is `not run`.
+- No names, hosts, tickets, credentials or other private details.
 -->
-

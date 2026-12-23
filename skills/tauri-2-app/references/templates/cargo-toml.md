@@ -1,6 +1,6 @@
 # `src-tauri/Cargo.toml`
 
-Pin **Rust edition** to `2021`. Resolve crate **versions** at scaffold time via crates.io / context7 — never hard-paste a version into a generated file. The version markers below are placeholders.
+The version markers are placeholders; resolve them in Step 1 of `SKILL.md`. Include only the plugins and crates the app uses.
 
 ```toml
 [package]
@@ -110,9 +110,6 @@ tokio-test = "<latest>"        # async test helpers
 
 ## Why
 
-- **`[lib].name = "{{app_name}}_lib"`** — Without the `_lib` suffix, Windows fails to link because the bin and lib targets generate conflicting symbols.
-- **`crate-type = ["staticlib", "cdylib", "rlib"]`** — `cdylib` is for mobile (Android/iOS) targets, `staticlib` for some embedded uses, `rlib` for integration tests. Tauri's mobile work needs all three.
-- **Target-specific `[target.'cfg(...)'.dependencies]`** — Platform-only crates (`cocoa`, `windows-sys`) only compile on the matching target. The `[target.cfg(...)]` syntax means a `cargo build` on a different OS skips them entirely.
-- **`tauri-plugin-single-instance` listed under regular deps** — It works cross-platform; the plugin internally handles per-OS specifics.
-- **Release profile** — `lto = "fat"` enables cross-crate inlining (faster, smaller). `codegen-units = 1` is required for full LTO. `strip = true` drops symbols (~30% binary size reduction). `panic = "abort"` skips unwinding tables.
-- **Dev profile `opt-level = 1`** — Cuts debug-build runtime by 2–3× vs. `opt-level = 0`, with only a minor compile-time hit. Especially noticeable for tests that exercise crypto or audio processing.
+- `cdylib` and `staticlib` are for mobile targets, `rlib` is for integration tests.
+- `panic = "abort"` means a panic ends the app, so `catch_unwind` doesn't work in release builds.
+- Dev `opt-level = 1` keeps crypto, audio and image code usable in debug builds.

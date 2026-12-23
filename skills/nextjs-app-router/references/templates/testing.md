@@ -1,6 +1,6 @@
 # Testing setup (Vitest + RTL + Playwright)
 
-A new project ships with a small set of real tests: a Zod schema test, a Route Handler test, a component test, and an E2E auth spec. Just enough to make CI meaningful.
+A new project ships with a schema test, a Route Handler test, a component test, a reducer test and an E2E auth spec.
 
 ## `vitest.config.ts`
 
@@ -58,8 +58,6 @@ describe('customerSchema', () => {
   });
 });
 ```
-
-This is the test that pays for itself most often. The same schema validates form input *and* the Route Handler's request body, so regressions on either side fail here.
 
 ## `tests/unit/customers.handler.test.ts` (Route Handler test with mocked `auth` + `db`)
 
@@ -130,8 +128,6 @@ describe('POST /api/customers', () => {
 });
 ```
 
-This test catches three common regressions: missing `requireSession`, body validation that silently accepts garbage, and userId tampering.
-
 ## `tests/unit/login-form.test.tsx`
 
 ```tsx
@@ -152,8 +148,6 @@ describe('<LoginForm />', () => {
   });
 });
 ```
-
-Mocking `next-auth/react` lets the form test run in isolation — we're testing the form, not NextAuth.
 
 ## `playwright.config.ts`
 
@@ -201,11 +195,4 @@ test('seeded user can sign in and land on the dashboard', async ({ page }) => {
 });
 ```
 
-Together those two specs validate: middleware fires, the login page renders, NextAuth's Credentials provider works against the seeded user, and the route-group split holds.
-
-**Notes:**
-
-- Do not include Playwright in the default `pnpm test` script — keep it as `pnpm test:e2e`.
-- The seed-then-login test requires the CI workflow's `pnpm db:seed` step (see [`ci-and-hooks.md`](ci-and-hooks.md)).
-- Real backend mocking (MSW) is *not* in the default scaffold. Add only if the user asks.
-- **Forbidden:** an `authSlice.test.ts`. There is no `authSlice` in this project — NextAuth owns session state. If you see a test importing `@/redux/features/authSlice`, delete it.
+Replace `/app/dashboard` with the real path. Playwright stays out of `pnpm test`, and its login needs the `pnpm db:seed` step from [`ci-and-hooks.md`](ci-and-hooks.md).

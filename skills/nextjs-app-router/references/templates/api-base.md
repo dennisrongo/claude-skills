@@ -55,11 +55,4 @@ export const api = createApi({
 });
 ```
 
-**Notes:**
-
-- `baseUrl: '/api'` — requests go to the in-app Route Handlers under `src/app/api/**`. Same-origin means the NextAuth session cookie is sent automatically.
-- `credentials: 'include'` — required so the cookie rides on every request. Don't drop it.
-- `createApi` is called **once** in this file. Every other `*Api.ts` file uses `api.injectEndpoints(...)`.
-- The 401 handler dispatches `signOutEvent` (resets Redux state via the root reducer) then calls NextAuth's `signOut` which clears the cookie and routes to `/auth/login`. **Never** `window.location.href = '...'` here.
-- `tagTypes` reads from the shared `TAG_TYPES` constant — domains add to that one array, not here.
-- No `prepareHeaders` injecting an `Authorization: Bearer` token. NextAuth uses an `httpOnly` session cookie; the browser handles it.
+`signOutEvent` resets Redux state through the root reducer before NextAuth clears the cookie. There is no `Authorization` header, because the session is an `httpOnly` cookie. Domains add their tags to `TAG_TYPES`, not here.

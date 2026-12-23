@@ -1,6 +1,6 @@
 # Feature slice template (Mode 2 — `add-feature`)
 
-A feature is a route folder under a route group, with its own private `_components/` and `_hooks/`, a local Zod `schema.ts` (shared with the matching Route Handler), and one or more RTK Query endpoints injected into the appropriate domain slice. **Every `page.tsx` is `'use client'`**.
+A route folder with private `_components/` and `_hooks/`, a Zod `schema.ts` shared with the Route Handler, and RTK Query endpoints in the domain slice. Links below use `/app/...`; replace that with the real path, since route groups don't appear in URLs.
 
 ## Layout for feature `{{feature}}` under `(app)` (list + create + edit)
 
@@ -50,7 +50,7 @@ export default function {{Feature}}sPage() {
 }
 ```
 
-Per-route metadata for client pages lives at the layout level (server). If this feature needs a specific `<title>`, lift it into a `(app)/{{feature}}s/layout.tsx` server component with a `metadata` export.
+If the feature needs its own `<title>`, export `metadata` from `(app)/{{feature}}s/layout.tsx`.
 
 ## `_components/{{Feature}}sTable.tsx` (CLIENT)
 
@@ -99,8 +99,6 @@ export const {{feature}}Schema = z.object({
 
 export type {{Feature}}FormValues = z.infer<typeof {{feature}}Schema>;
 ```
-
-The matching `src/app/api/{{feature}}s/route.ts` imports `{{feature}}Schema` and calls `{{feature}}Schema.safeParse(await req.json())`. One schema, two sides.
 
 ## `new/page.tsx` (CLIENT)
 
@@ -238,10 +236,6 @@ describe('{{feature}}Schema', () => {
 });
 ```
 
-## Route Handlers
+## The rest of the slice
 
-Always generate the matching `src/app/api/{{feature}}s/route.ts` and `[id]/route.ts` alongside the client-side feature. See [`route-handler.md`](route-handler.md).
-
-## Endpoint additions to the RTK slice
-
-If the domain slice doesn't exist yet, run Mode 3 (`add-api-slice`). Then add the feature's query/mutation pair — see [`api-slice.md`](api-slice.md).
+Route Handlers follow [`route-handler.md`](route-handler.md), and the endpoints follow [`api-slice.md`](api-slice.md).

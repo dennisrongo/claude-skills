@@ -1,6 +1,6 @@
 # Long jobs, progress and first-run onboarding
 
-Patterns for desktop apps whose Rust core runs long jobs, such as imports, analysis, AI calls, batch processing or export, and that greet new users with a welcome flow.
+For apps whose Rust core runs long jobs (imports, analysis, AI calls, export) and that greet new users with a welcome flow.
 
 ## Progress lines are a contract
 

@@ -1,6 +1,6 @@
 # Stack tooling for the test matrix
 
-Detect the stack first — `package.json` (`scripts`, devDependencies), `pyproject.toml` / `pytest.ini`, `Cargo.toml`, `app.json` / `app.config.*` (Expo), `.github/workflows/*.yml`, `Makefile` — and use what the repo already has before recommending a new tool: a repo on Jest doesn't need Vitest introduced by a test plan.
+Use what the repo already has before recommending a new tool; a repo on Jest doesn't need Vitest introduced by a test plan. The commands below are examples to adapt to the repo's paths.
 
 ## TypeScript / Node / React (web and desktop frontends)
 
@@ -62,7 +62,7 @@ Detect the stack first — `package.json` (`scripts`, devDependencies), `pyproje
 
 ## Workflow automation (n8n and similar)
 
-Workflow tools have no unit tests in the usual sense; the matrix rows map to fixtures and live probes.
+Workflow tools have no unit tests in the usual sense, so the rows map to fixtures and live probes.
 
 | Row | Equivalent |
 |---|---|

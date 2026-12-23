@@ -17,13 +17,7 @@ Names are cleaned to `a-z 0-9 . - _` and at most 80 characters; Windows device n
 
 ## Spec formats
 
-`columns`: `recommended` is optional and is the exact name of one option.
-
-```json
-{"title": "Report export", "question": "How should users export a report?", "recommended": "Emailed",
- "options": [{"name": "One-click", "includes": ["Export button"], "pros": ["Fast to build"], "cons": ["Times out on big reports"]},
-             {"name": "Emailed", "includes": ["Request dialog"], "pros": ["Handles big reports"], "cons": ["Needs a job queue"]}]}
-```
+The `columns` example is in `SKILL.md`; its `recommended` is optional and is the exact name of one option.
 
 `matrix`: option names, then criteria with one value per option.
 
@@ -48,14 +42,13 @@ Limits: 2 to 4 options; at most 8 criteria; at most 12 items per list; items of 
 
 The app writes `server.json` (port and per-launch token) in its app-data folder and serves a local HTTP API with a bearer token. Used: `POST /api/search` (list documents, screenshots), `POST /api/docs/create` (named file in a chosen folder), `POST /api/doc/:id/exec` (draw, lint, save). Windows folder: `%APPDATA%\tldraw`. `TLDRAW_DATA_DIR` and `TLDRAW_EXE` override the locations. The port must be a plain integer and redirects are refused, so the token only goes to the local server.
 
-A snippet that throws is rolled back by the app: a `draw` that fails on a remaining lint leaves nothing on the canvas, so a retry does not stack a second copy (observed on the Windows app).
+A snippet that throws is rolled back by the app, so a `draw` that fails on a remaining lint leaves nothing on the canvas (observed on the Windows app).
 
 ## Reopening a closed file
 
-Starting the app's executable while it is already running hands the file to the running window, but the short-lived second process first overwrites `server.json` with its own port and token, which are dead the moment it exits. Left alone, every later command reports `not-running`. `open` therefore snapshots `server.json` before launching and puts the original back afterwards (the running app's token never changed). `DRAW_OPTIONS_OPENER` (a Node script path) replaces the operating-system opener for tests.
+Launching the app's executable while it is already running hands the file to the running window, but the short-lived second process first overwrites `server.json` with a port and token that die with it. `open` therefore snapshots `server.json` before launching and restores it afterwards. `DRAW_OPTIONS_OPENER` (a Node script path) replaces the operating-system opener for tests.
 
 ## Known limits
 
-- The app has no endpoint to open an existing file, so a closed file is opened through the operating system's file association (`start`, `open`, `xdg-open`). Only the Windows path has been run. A folder whose path contains `& | ^ % < > ( ) ! "` is not handed to the Windows opener.
+- The app has no endpoint to open an existing file, so a closed file is opened through the operating system's file association (`start`, `open`, `xdg-open`). Only the Windows opener and app locations have been run. A folder whose path contains `& | ^ % < > ( ) ! "` is not handed to the Windows opener.
 - Document ids go into the URL with only `:` left unescaped; an id containing `/` or `+` has not been tried.
-- Only the Windows locations are verified.

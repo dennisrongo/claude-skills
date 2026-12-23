@@ -33,8 +33,4 @@
 }
 ```
 
-**Rationale for the non-default flags:**
-- `noUncheckedIndexedAccess: true` — accessing an array index or object key by string now returns `T | undefined`. Catches a whole class of "looks fine, crashes at runtime" bugs.
-- `forceConsistentCasingInFileNames: true` — surfaces the duplicate-by-case folder bug at compile time, before Linux production does.
-- `noImplicitOverride: true` — requires `override` on subclass methods.
-- `allowJs: false` — the project is TypeScript-only; no surprise `.js` files leaking in.
+`forceConsistentCasingInFileNames` catches paths that differ only by case before Linux CI does. `noUncheckedIndexedAccess` types an index lookup as `T | undefined`.

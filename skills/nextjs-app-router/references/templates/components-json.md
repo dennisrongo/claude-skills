@@ -23,7 +23,7 @@
 }
 ```
 
-**Initial components to generate** (only what the scaffolded templates actually import — add more on demand via `pnpm dlx shadcn@latest add <name>`):
+Components the templates import (add others with `pnpm dlx shadcn@latest add <name>` when code needs them):
 
 - `button`
 - `input`
@@ -37,5 +37,3 @@
 - `toast` + `toaster` + `use-toast`
 - `card`
 - `separator`
-
-**Do not** bulk-install every shadcn primitive at scaffold time. Each one is owned code that needs to be reviewed and maintained.

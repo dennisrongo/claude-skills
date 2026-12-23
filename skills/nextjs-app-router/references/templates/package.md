@@ -1,6 +1,6 @@
 # `package.json` template
 
-Resolve **every** version via context7 at scaffold time. Versions below are placeholders (`"^x.y.z"`) — replace with the latest stable resolved at scaffold time and quote the resolved versions back to the user.
+`x.y.z` is a placeholder; resolve each version in Step 1 of `SKILL.md`. Drop packages the resolved majors no longer use, such as `autoprefixer` and `tailwindcss-animate` with Tailwind v4, and add those they need, such as the Prisma driver adapter from Prisma 7.
 
 ```jsonc
 {
@@ -104,26 +104,9 @@ Resolve **every** version via context7 at scaffold time. Versions below are plac
 }
 ```
 
-## Notes on version resolution
+## Notes
 
-- **`next-auth`**: Auth.js v5 (the version with the `handlers`/`auth`/`signIn`/`signOut` exports). Check context7 for the current version line — at certain points this is published under a `@beta` tag. Quote the resolved version back to the user before installing.
-- **`bcryptjs` vs `bcrypt` vs `@node-rs/argon2`**: pure-JS `bcryptjs` is the safest default — it works on every Node version and in serverless without native bindings. Switch to `@node-rs/argon2` only if the user explicitly asks for Argon2 and confirms their deploy target supports native bindings.
-- **`tsx`** is for running `prisma/seed.ts` and any TypeScript scripts without a build step.
-
-## Do NOT include
-
-- `moment` (use `date-fns`)
-- `styled-components` / `@emotion/*` (Tailwind only)
-- `nprogress` (use `next-nprogress-bar`)
-- `jsonwebtoken` or `jose` for the application layer — NextAuth handles JWT signing/verification internally
-- `js-cookie` — NextAuth manages the session cookie
-- A second auth library (`Clerk`, `Lucia`, `Iron Session`, etc.) alongside NextAuth
-- A second ORM (`Drizzle`, `Kysely`, `TypeORM`) alongside Prisma
-
-## Add only if the user opted in during Step 2
-
-- `pusher-js` (real-time)
-- Storybook packages
-- `next-intl` / `next-i18next` (i18n)
-- `@sentry/nextjs` (error tracking)
-- `@auth/core` providers not in the default install (e.g. specific OAuth providers shipped separately)
+- `next-auth` v5 may be published under the `beta` tag.
+- `bcryptjs` works everywhere, including serverless. Use `@node-rs/argon2` only if the user asks and their host supports native bindings.
+- Leave out `moment`, `styled-components`, `@emotion/*`, `nprogress`, `js-cookie`, `jsonwebtoken`, `jose`, and any second auth library or ORM.
+- Add `pusher-js`, Storybook, `next-intl` or `@sentry/nextjs` only when the user asked for them.

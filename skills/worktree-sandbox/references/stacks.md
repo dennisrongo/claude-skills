@@ -16,8 +16,7 @@ service listens on the port the other services and the frontend already expect.
 | Which folders are generated (dependencies, build output, virtualenvs)? | `volumes` |
 | Where does its package manager cache downloads? | `caches` |
 
-Recipes below, in no particular order of preference. Combine them: services in one stack reach
-each other on `localhost`.
+Combine the recipes below as needed: services in one stack reach each other on `localhost`.
 
 ## Single web app (Node: Vite, Next.js, and similar)
 
@@ -125,8 +124,7 @@ checkout on the Docker host is at the same commit as the one open in VS Code. `<
 }
 ```
 
-Older gulp setups often need an older Node; match what the repo's CI or `.nvmrc` uses. If the
-gulpfile opens a browser, it fails quietly inside the container, which is harmless.
+If the gulpfile opens a browser, it fails quietly inside the container, which is harmless.
 
 ## Python API (FastAPI / Django) + Postgres
 
@@ -147,8 +145,8 @@ gulpfile opens a browser, it fails quietly inside the container, which is harmle
 }
 ```
 
-Each stack gets its own database, so branches with different migrations don't collide. Note the
-database host is `localhost`: every service shares the stack's namespace.
+Each stack gets its own database, so branches with different migrations don't collide. The
+database host is `localhost`.
 
 ## Ruby on Rails
 

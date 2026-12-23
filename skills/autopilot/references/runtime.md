@@ -1,16 +1,14 @@
 # Autopilot — runtime notes
 
-Reference material for [SKILL.md](../SKILL.md): how sub-agent models are chosen and how to launch a run so the harness does not add prompts back.
+How sub-agent models are chosen, and how to launch a run so the harness does not add prompts back. The contract itself is in [SKILL.md](../SKILL.md).
 
 ## Sub-agent model routing
 
-Resolve models from `routing.agent_tool` in `~/.claude/model-inventory.json`, under the same trust gate as `goal-runner`: the file counts only if it parses, `probed` is `true`, and `generated_at` is under 7 days old.
+Read `routing.agent_tool` from `~/.claude/model-inventory.json`. The file counts only if it parses, `probed` is `true`, and `generated_at` is under 7 days old.
 
-- **Gate fails** (missing, stale, unprobed) and `model-inventory` is present → run it **once at kickoff** (free scan plus its own probe discipline, a handful of one-line probes costing cents), then route from the fresh file and log the discovery run — what was probed, what it found — in the report.
-- **Skill absent, or discovery fails** → spawn with no model override and log one line. A discovery failure is a report note, never a hard stop.
-- **Never probe mid-run.** Mid-run model failures use the chain fallback below. The inventory file is written only by the `model-inventory` workflow.
-
-Role → chain:
+- If the file fails that test and `model-inventory` is present, run that skill once at kickoff, route from the fresh file, and log in the report what was probed and found.
+- If the skill is absent or discovery fails, spawn with no model override and log one line. This is never a hard stop.
+- Don't probe models after kickoff, and don't edit the inventory file; only the `model-inventory` workflow writes it.
 
 | Work | Chain | Notes |
 |---|---|---|
@@ -18,15 +16,10 @@ Role → chain:
 | Phase 4 review sub-agents (e.g. `code-review` lenses) | `reviewer` | |
 | Delegated coding | `coder` | `coder_high_risk` when the task touches auth, money, migrations, or 3+ layers |
 
-Take each chain's first entry not marked `unavailable` / `blocked-by-auth` / `quota-exhausted`. Pass bare aliases only (`haiku` / `sonnet` / `opus` / `fable`) and skip anything else. A spawn rejected over its model falls to the next entry, then to no override — logged in the report, never a hard stop.
+Take the chain's first entry not marked `unavailable`, `blocked-by-auth` or `quota-exhausted`. Pass bare aliases only (`haiku` / `sonnet` / `opus` / `fable`) and skip anything else. If a spawn is rejected over its model, use the next entry, then no override, and log it: "Spawn on `opus` rejected (entitlement) → `sonnet` per the `reviewer` chain."
 
-- ❌ Re-probing models mid-run because one spawn was rejected.
-- ✅ "Spawn on `opus` rejected (entitlement) → fell to `sonnet` per the `reviewer` chain; logged."
+## Launching autonomously
 
-## Launching autonomously (harness side)
-
-The skill removes *its* gates; the harness must not add prompts back.
-
-- **Interactive session, hands-off:** run with auto-accepting permissions (`--permission-mode acceptEdits`) or the project's pre-approved allowlist.
-- **Headless:** `claude -p "autopilot task 12345" --permission-mode acceptEdits`. Elevate to `bypassPermissions` / `--dangerously-skip-permissions` only in a sandboxed or disposable environment — it removes the last safety net.
-- **The never-commit rule lives in the skill, not in permissions.** Even a fully permissive run publishes nothing; that guardrail is contract item 3, and no flag turns it off.
+- **Interactive session, hands-off:** use auto-accepting permissions (`--permission-mode acceptEdits`) or the project's pre-approved allowlist.
+- **Headless:** `claude -p "autopilot task 12345" --permission-mode acceptEdits`. Use `bypassPermissions` / `--dangerously-skip-permissions` only in a sandboxed or disposable environment, because it removes the last safety net.
+- The never-commit rule is contract item 3 of the skill. No permission mode turns it off.

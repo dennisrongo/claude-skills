@@ -6,38 +6,24 @@ description: >-
 
 # Autopilot
 
-The full loop — acquire → plan → execute → test → review → report — with the human gates replaced by an explicit contract, for headless or hands-off runs where nobody can answer questions mid-flight. It does not reinvent review, testing, or diagnosis: every skill in this library that applies is used, on a predicate you can observe, and the report proves which ones ran. Model routing and launch flags live in [references/runtime.md](references/runtime.md).
-
-## When to use this skill
-
-- "autopilot task 12345" / "run task 12345 autonomously" / "/autopilot 12345"
-- "work this end to end without asking me anything, skip PR and commits"
-- A headless (`claude -p`) invocation naming a work item or task description.
-
-Do **not** use when the user wants to approve the plan (`task-executor`), has a queue of tasks (`goal-runner`), or wants a commit or PR produced (`create-pr`).
+Runs acquire, plan, execute, test, review and report for one task with nobody available to answer questions. An explicit contract replaces the human gates, the sibling skills in this library do the specialist work, and the report proves which ones ran. Model routing and launch flags are in [references/runtime.md](references/runtime.md).
 
 ## The autonomy contract
 
-1. **No questions.** Never call `AskUserQuestion`; never enter a plan-approval gate. Every question you *would* have asked becomes an ASSUMPTIONS row: question, choice, why, blast radius if wrong. Choose the option that (a) matches the codebase's existing pattern and (b) is cheapest to reverse; when they conflict, prefer reversible. "Matches the codebase" is an evidence claim — cite the instance (`file:line`); if you searched and found none, say so and justify by reversibility alone.
-   - ❌ "Assumed camelCase keys — matches project conventions." (no instance cited)
-   - ✅ "Assumed camelCase keys — every DTO in `src/api/dto/` uses them (`UserDto.ts:12`). Blast radius: one serializer line."
-2. **Hard stops only.** Halt and report (never improvise) when the next step is destructive or hard to reverse (data deletion, force push, dropping schema objects, external side effects); access or credentials are missing; the task is architectural (Phase 0); every reading of the task contradicts the codebase expensively; or three fixes have failed on one behavior. The stop-vs-assume test: *would a wrong guess destroy data, publish something, or cost more to undo than redoing the task?* No → assume and log. Yes → hard stop, with the tree left at the last observed-green state and the one decision needed to resume.
-3. **Never commit, push, or create PRs.** The deliverable is a verified working tree plus the report. The human gets the final gate.
-4. **Scope is the task, exactly.** Adjacent problems go in "Found along the way", never in the diff.
-   - ❌ Adding a `-j` alias because "it's consistent" when the task said `--json`. ✅ `--json` only; the alias idea goes in Found along the way.
-5. **Unobserved is `not run`, never `passed`.** Every Evidence line carries a tag: `verified` (you ran it and quote the output), `inferred` (follows from a named verified fact), `assumed` (unverified; name what breaks if wrong). "Tests pass" is not "requirements met".
-6. **A present skill is mandatory.** For every routing row whose predicate is true, run the probe; a hit means you open that SKILL.md with the Read tool and follow it. The fallback is legal only when the probe finds nothing, and "the diff is small" never skips a skill — the skill's own body decides how much ceremony a small diff gets. **`used` is an evidence claim:** the Skills used row quotes the heading of the section you applied, which you cannot do without opening the file. A present skill you did not open is `skipped`, and one `skipped` row caps the Outcome at `done-with-caveats: skipped <skill>`.
-   - ❌ "code-review is for bigger diffs; I did a focused self-review instead." (present, predicate true, skipped)
-   - ❌ "task-executor — used (inspection discipline)" with no file opened — you know its name, not its rules; that row is `skipped`.
-   - ✅ "code-review present → Read `skills/code-review/SKILL.md` → applied 'When to convene the council' → single-pass; 0 blockers."
+1. **No questions.** Don't call `AskUserQuestion` or enter a plan-approval gate, and don't end a turn to check in: that ends the run. A question you would have asked becomes an Assumptions row with the choice, why, and the blast radius if it is wrong. Prefer the option that matches an existing pattern in the codebase and is cheapest to reverse; if those conflict, take the reversible one. "Matches the codebase" needs an instance (`file:line`); if you searched and found none, write "no precedent found".
+2. **Hard stops.** Halt and report when the next step is destructive or hard to reverse (deleting data, force push, dropping schema objects, external side effects), access or credentials are missing, the task is architectural (Phase 0), every reading of the task contradicts the codebase expensively, or three fixes have failed on one behavior. The test for stopping instead of assuming: would a wrong guess destroy data, publish something, or cost more to undo than redoing the task? Leave the tree at the last observed-green state and name the one decision needed to resume.
+3. **Never commit, push, or create PRs.** The deliverable is a verified working tree plus the report; the human decides what ships.
+4. **Scope is the task, exactly.** If the task says `--json`, a `-j` alias goes in Found along the way, not in the diff.
+5. **Evidence is tagged.** `verified` means you ran it in this run and quote the output; `inferred` follows from a named verified fact; `assumed` is unverified and names what breaks if wrong; anything you did not observe is `not run`.
+6. **A present skill is used.** For every routing row whose predicate is true, run the probe. If it finds the skill, read that SKILL.md and follow it; a small diff is not a reason to skip, because each skill sets its own ceremony for small diffs. The Skills used row quotes the heading of the section you applied, which requires opening the file. A present skill you did not open is `skipped`, and one `skipped` row caps the Outcome at `done-with-caveats: skipped <skill>`. The fallback column applies only when the probe finds nothing.
 
 ## Skill routing table
 
-**Probe** (run it, quote the result): `ls skills/<name>/SKILL.md .claude/skills/<name>/SKILL.md ~/.claude/skills/<name>/SKILL.md 2>/dev/null`. Any path printed, or the Skill tool listing the name → present. Nothing → absent → fallback column, marked `absent` in the report. Where a row names two skills, pick by its predicate.
+**Probe:** `ls skills/<name>/SKILL.md .claude/skills/<name>/SKILL.md ~/.claude/skills/<name>/SKILL.md 2>/dev/null`. A printed path, or the Skill tool listing the name, means present. Otherwise the skill is `absent` and the fallback applies. Where a row names two skills, pick by its predicate.
 
 | Phase | Skill | Use it when (observable predicate) | If absent |
 |---|---|---|---|
-| 0 | `github` | An issue id was given and `git remote -v` shows `github.com` | `gh issue view <id> --json title,body,comments` if the CLI works; any other host or no working CLI → hard stop and ask for the task text |
+| 0 | `github` | An issue id was given and `git remote -v` shows `github.com` | `gh issue view <id> --json title,body,comments` if the CLI works; any other host or no working CLI → hard stop; the decision needed is the task text |
 | 0 | `design-brief` | `.claude/design-briefs/` holds an `APPROVED` brief whose Intent line matches → it is the spec. Task classified architectural → hard stop naming this skill as the route back | Hard stop still; the report lists the design decisions the human must make |
 | 0 | `codebase-explainer` | `ONBOARDING.md` exists → read it before inspecting (never run the skill; writing docs is out of scope) | Skip |
 | 0 / any | `handoff` | `.claude/handoffs/` holds a file naming this task → resume from its Next Session Prompt; context runs low mid-run → write one | Write objective, progress, decisions, next step to `.claude/handoffs/` |
@@ -61,39 +47,39 @@ Do **not** use when the user wants to approve the plan (`task-executor`), has a 
 | 5 | `create-pr` / `backlog-planner` | Always name `/create-pr` as the human's next step; Found along the way has ≥1 item → also suggest `/backlog-planner`. Neither is run | Name `git push` plus the provider's PR command; suggest adding the items to the backlog |
 | stop | `improve-codebase-architecture` | Three failed fixes on one behavior → named in the hard-stop report as the route | Report the coupling that defeated each fix |
 
-Two skills are deliberately absent: `goal-runner` is autopilot's consumer, not a dependency, and `humanizer` is never applied to your own report unless the user asked for it.
+`goal-runner` is not listed because it calls autopilot, not the reverse. `humanizer` is applied to the report only if the user asked.
 
 ## Workflow
 
 ### Phase 0 — Acquire, baseline, classify
 
-1. **Acquire.** Id given → route by remote (table); never reconstruct a task from its id, title, or branch name alone. Read description, comments, AND embedded screenshots (an image you did not open is `not viewed`). Quote acceptance criteria verbatim.
-2. **Restate:** "This task needs `___` so that `___`." Can't fill the second blank from the artifacts → hard stop.
-3. **Branch posture.** On `main`/`master`/the default branch → create a branch named from the work item, following `git branch -a` conventions, logged as an assumption.
-4. **Baseline.** Record `BASE=$(git rev-parse HEAD)` for the report check. Run the suite and build before the first edit; quote the summary line. If any output must stay unchanged, capture it to a file now for a later diff.
-5. **Classify, out loud.** *Spike* → anything built is labeled throwaway. *Bounded* (changes a flow that exists in this repo) → proceed. *Architectural* (new subsystem, restructured boundaries, interfaces others depend on) → hard stop; `design-brief` is the route back. Hidden complexity mid-run upgrades the class, never downgrades it.
+1. **Acquire.** Route an id by its remote (table). Read the description, comments and embedded screenshots, and mark an image you did not open `not viewed`. Don't reconstruct a task from its id, title or branch name. Quote the acceptance criteria verbatim.
+2. **State the purpose:** "This task needs `___` so that `___`." If the artifacts don't supply the second half, hard stop.
+3. **Branch.** On the default branch, create one named from the work item in the style `git branch -a` shows, and log it as an assumption.
+4. **Baseline.** Record `BASE=$(git rev-parse HEAD)`. Run the suite and build before the first edit and quote the summary line. If some output must stay unchanged, save it to a file now so it can be diffed later.
+5. **Classify** in writing. A *spike* produces an answer, and anything built is labeled throwaway. A *bounded* task changes a flow that already exists in this repo; proceed. An *architectural* one (new subsystem, restructured boundaries, interfaces others depend on) is a hard stop with `design-brief` as the route back. Complexity found mid-run can raise the class but not lower it.
 
-### Phase 1 — Plan (self-gated, not user-gated)
+### Phase 1 — Plan
 
-Inspect under `task-executor`'s discipline (its threshold decides inline reads vs. parallel explorers); load the stack skill the table selects. Draft increments, each with its own verification command. **Self-grill** per `think-like-fable` §6: what discovery would invalidate the plan? Which increment is riskiest? Run that one first. The plan goes in the report verbatim; it replaces the approval gate.
+Inspect using `task-executor`'s threshold for inline reads or parallel explorers, and load the stack skill the table selects. Draft increments, each with its own verification command. Then ask, per `think-like-fable` §6, which discovery would invalidate the plan and which increment is riskiest, and run that one first. Each increment and its result becomes an Evidence line in the report, so the human can see the plan that was never approved.
 
 ### Phase 2 — Execute incrementally
 
-One increment at a time, observed verification after each. A behavior increment **opens with its failing test** under `write-tests` (red for the right reason, quoted) and closes with the minimum code that turns it green. Before each increment, restate the Phase 0 one-liner; an increment that doesn't serve it means the plan drifted — re-plan. An assumption load-bearing for 3+ increments is re-verified against the code; one resting on another multiplies both blast radii — re-verify the base first.
+Work one increment at a time, with an observed verification after each. An increment that changes behavior starts with a failing test under `write-tests`, red for the right reason and quoted, and ends with the minimum code that turns it green. An increment that no longer serves the Phase 0 purpose means the plan drifted; re-plan. Re-check against the code any assumption that three or more increments, or another assumption, rest on.
 
-**Command-failure protocol.** A command fails → read the full error, change exactly one thing it names, retry once. Second failure on the same step → the approach is wrong: run `diagnose` if the error doesn't name the fix, then re-plan or hard stop. **Three failed fixes on one behavior is a hard stop**, never a fourth attempt. **A step that cannot go green is reverted** (`git diff -- <files>` shows what to undo) so the tree sits at the last observed-green state.
+**When a command fails,** read the full error, change the one thing it names, and retry once. On a second failure of the same step the approach is wrong: use `diagnose` if the error doesn't name the fix, then re-plan or hard stop. Three failed fixes on one behavior is a hard stop. Revert a step that cannot go green, so the tree stays at the last observed-green state.
 
 ### Phase 3 — Test
 
-Run the full suite for every package containing a changed file, plus whatever CI runs for those paths; quote the summary line. Live verification per the table when its predicate holds. A failure in untouched code → stash, re-run, unstash to prove it pre-existing when the suite takes ≤5 minutes; otherwise tag the claim `assumed`.
+Run the full suite for every package with a changed file, plus whatever CI runs for those paths, and quote the summary line. Do live verification where the table's predicate holds. If untouched code fails and the suite takes 5 minutes or less, stash, re-run and unstash to prove the failure is pre-existing; otherwise tag that claim `assumed`.
 
 ### Phase 4 — Review, with fix authority for blockers
 
-Run `code-review` (always) and every Phase 4 lens whose predicate is true. Autonomous exception to code-review's report-first rule: **blocking findings are fixed immediately**, one at a time, each re-verified. Suggestions and nits are logged, NOT applied. Re-review; loop until zero blockers or two iterations — survivors are known issues that downgrade the Outcome.
+Run `code-review` and every Phase 4 row whose predicate is true. Unlike an interactive review, fix blocking findings immediately, one at a time, re-verifying each. Log suggestions and nits without applying them. Re-review until there are no blockers or two iterations have passed; survivors are known issues that downgrade the Outcome.
 
-### Phase 5 — Report (the deliverable)
+### Phase 5 — Report
 
-Write the report to `.claude/autopilot/<task id or slug>-report.md` (keep it out of git: `git check-ignore -q .claude/autopilot || echo '.claude/autopilot/' >> .git/info/exclude`). Fill this exact structure; keep the headings verbatim, replace every `<...>`, delete no section (an empty one says `none`):
+Write the report to `.claude/autopilot/<task id or slug>-report.md` (keep it out of git: `git check-ignore -q .claude/autopilot || echo '.claude/autopilot/' >> .git/info/exclude`). A script parses this structure, so keep the headings verbatim, replace every `<...>`, and write `none` in an empty section:
 
 ````markdown
 ## Outcome
@@ -129,38 +115,14 @@ Predicates false: <comma-separated skills whose predicate was false>
 <the checker's first line, verbatim, and the round it passed on>
 ````
 
-"Done" is earned only when every Requirements row is `met` with observed evidence, every Evidence line is `verified`, Review outcome has zero surviving blockers, and no Skills used row says `skipped`. Any `gap`, `not run`, `skipped`, `assumed` on a load-bearing claim, or surviving blocker makes it `done-with-caveats` with the caveat in the same sentence — never buried below.
+The Outcome is `done` only when every Requirements row is `met` with observed evidence, every Evidence line is `verified`, no blocker survives, and no Skills used row says `skipped`. Otherwise it is `done-with-caveats`, with the caveat in the same sentence.
 
 ### Report check — at most two corrections
 
-The report is checked by code before it is handed back, so a claim the template forbids cannot slip through. Run `node <skill dir>/scripts/check-report.mjs .claude/autopilot/<id>-report.md --base <BASE>`, where `<skill dir>` is the folder this SKILL.md was loaded from. It checks the headings, leftover `<...>` placeholders, the Outcome wording, every Requirements status, every Evidence tag (a `verified` line must quote output in backticks), every Skills used row, the Assumptions citations, "done" against anything not met, What changed against `git status` in both directions, and zero commits since BASE. It prints `report-check: PASS (...)` and exits 0, or `report-check: FAIL (n problems)` and one line per problem and exits 1.
+Run `node <skill dir>/scripts/check-report.mjs .claude/autopilot/<id>-report.md --base <BASE>`, where `<skill dir>` is the folder this SKILL.md was loaded from. It checks the headings, leftover placeholders, the Outcome wording against the other sections, every status, tag and citation, What changed against `git status` in both directions, and zero commits since BASE. It prints `report-check: PASS (...)` and exits 0, or `report-check: FAIL (n problems)` with one line per problem and exits 1.
 
-- **FAIL → fix only the listed problems, in the report.** Do not redo the work. A line with no quote gets the output you already observed, copied from earlier in this run; if you never observed it, the tag becomes `not run` or `assumed (...)` and the Outcome is downgraded. A changed file that is not listed gets listed (and reverted if it is outside the task, per contract 4); a listed file with no change is removed. Run the check again.
-- **Two corrections at most.** A third FAIL → the Outcome becomes `done-with-caveats: report check failed` and the checker's output goes under `## Report check`. No node on PATH → `Report check: not run (no node)`, which is a caveat too. Fill `## Report check` only after the checker has run. While it runs, the section keeps its placeholder, and a report that already quotes a `report-check:` result fails, because that result was not observed yet.
-- ❌ "The check said Evidence line 3 quotes nothing, so I wrote `12 passed` next to it." That command never ran this session; the line is now invented.
-- ❌ "The check failed on What changed, so I re-ran the whole task." A report correction never touches the code.
-- ✅ "FAIL: Evidence line 3 has no quote → the Phase 3 output was `47 passed, 0 failed`; quoted it → `report-check: PASS (git: 3 changed file(s) compared, commits since 1a2b3c4 counted)` on correction 1."
+- On FAIL, fix only the listed problems, and only in the report; don't redo the work. Quote output you observed earlier in this run. If you never observed it, change the tag to `not run` or `assumed (...)` and downgrade the Outcome. An unlisted changed file gets listed, or reverted if it is outside the task; a listed file with no change is removed.
+- After two corrections, a third FAIL makes the Outcome `done-with-caveats: report check failed`, with the checker's output under `## Report check`. With no node on PATH, write `Report check: not run (no node)`, which is also a caveat.
+- Leave the `## Report check` placeholder in place until the checker has run. A report that already contains a `report-check:` result fails, because nothing had been observed when it was written.
 
-**Delivery gate — answer each before handing back; any "no" → fix it or downgrade Outcome:** zero questions asked? zero commits/pushes/PRs (`git status`, `git log` quoted)? every behavior increment has a quoted red and green? every Requirements row has evidence or says `gap`? every routing row with a true predicate and a present skill marked `used` **with a quoted heading** (no heading → `skipped` → Outcome downgraded)? every Evidence line tagged? every Assumptions row cites `file:line` or says "no precedent found"? `## Report check` quotes a `report-check: PASS` line, or the failure with the Outcome downgraded?
-
-## Examples
-
-- **Headless work item.** "autopilot task 4711" → remote is `github.com` → `github` pulls issue 4711 with two screenshots (both viewed); baseline `47 passed` quoted; 4 increments, each red-then-green under `write-tests`; the diff adds an endpoint → `code-review`, `security-review`, `api-contract-review`, `ship-it` run, one blocker (missing authz) fixed and re-reviewed; report has Requirements 5/5 met, a Skills used table with quoted headings, 2 cited assumptions, a `conventional-commits` block. No commits.
-- **Hard stop done right.** "run task 8912 end to end without asking" → task says "remove the legacy sync"; inspection shows production traffic still hitting it (log timestamps quoted). Destructive and contradicts the spec → hard stop after Phase 1, tree untouched, report names the one decision ("confirm the consumer at X is decommissioned").
-
-## Anti-patterns
-
-- ❌ Asking "just one quick question" mid-run — the user is not there; that's what Assumptions is for.
-- ❌ Committing "to save progress" or opening a draft PR "for convenience".
-- ❌ Skipping a present skill because the diff "felt small", or marking one `used` without a heading quoted from the file you opened.
-- ❌ Writing the test after the code and quoting only green — no quoted red, no behavior increment.
-- ❌ Applying suggestion-level findings unattended, or expanding scope because the code "really needed it".
-- ❌ Soft-stopping on mere ambiguity — choose per the contract, log it, continue.
-- ❌ Reporting "done" with a `gap` row, a `skipped` row, an unobserved check, or a buried failed suite.
-- ❌ Fixing a failed report check by changing the work or by writing output you never observed.
-- ❌ Retrying a failing command verbatim, or leaving a half-applied step in the tree at a hard stop.
-- ✅ Zero questions, zero commits, every present skill opened and used, quoted red and green per increment, a Requirements row per criterion, human decides what ships.
-
-## Notes
-
-- Composes with every skill in the routing table, plus `goal-runner`, which delegates per-task execution to this discipline. All optional — the fallback column is the degraded path, and the Skills used table shows which path was taken.
+The checker cannot see everything. Before handing back, confirm that no question was asked, nothing was pushed and no PR was opened, and every behavior increment has its quoted red and green. If one of these is not true, say so in the Outcome.

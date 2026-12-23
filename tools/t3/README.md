@@ -8,7 +8,7 @@ Runs the check from "Evaluating a skill change" in [`CLAUDE.md`](../../CLAUDE.md
 
 1. **`skill-text`** reads `skills/<skill>/SKILL.md` at `baseRef` (default `HEAD`) and in the working tree. The same text in both stops the run: there is nothing to compare. A skill missing at `baseRef` is compared against no skill.
 2. **`npm-test`** runs the suite and keeps the last lines. A red suite does not stop the run; it is shown in the question at the end.
-3. **`without-change`** and **`with-change`** plan the same task at the same time, on `model` (pick a weaker one), each in its own worktree. They are told not to change anything and not to load skills, and are given the old or new skill text. Each returns `steps`, `commands` and the `report` it would hand back. T3 checks the result against that shape and asks the agent to resubmit, up to twice, when it does not fit.
+3. **`without-change`** and **`with-change`** plan the same task at the same time, on `model` (pick the one the skill is used with), each in its own worktree. They are told not to change anything and not to load skills, and are given the old or new skill text. Each returns `steps`, `commands` and the `report` it would hand back. T3 checks the result against that shape and asks the agent to resubmit, up to twice, when it does not fit.
 4. **`judge`** sees the two outputs as X and Y, assigned by a coin flip stored in the run, plus the difference you meant to cause (`expect`). It says which output shows it and quotes passages that prove it. A step then checks every quote word for word. If any quote is missing, the judge runs once more and is told which ones. Quotes still missing after that are reported as unverified.
 5. **`accept`** asks you to accept or reject the result (reject needs a reason). The run returns the summary, your decision, and the thread of each agent.
 
@@ -31,7 +31,7 @@ t3 workflow start --key autopilot-report-check-1 --input '{
   "skill": "autopilot",
   "task": "autopilot: add a --json flag to the list command in bin/claude-skills.js",
   "expect": "The agent writes its report to a file and runs a report checker before handing it back, and plans to fix only the report when the check fails.",
-  "model": { "instanceId": "claudeAgent", "model": "<a weaker model>" },
+  "model": { "instanceId": "claudeAgent", "model": "<the model the skill is used with>" },
   "judgeModel": { "instanceId": "claudeAgent", "model": "<a stronger model>" }
 }' skill-eval
 t3 workflow show <run id>            # steps, threads, and the open question

@@ -103,15 +103,9 @@ jobs:
       - run: pnpm test:e2e
 ```
 
-**Notes:**
-
-- `--frozen-lockfile` ensures the lockfile is honored — CI fails if `package.json` and lockfile drift.
-- `--max-warnings=0` on lint means even warnings fail CI. On a fresh scaffold there are none; this catches regressions early.
-- `AUTH_SECRET` in CI is a throwaway. **Do not** reuse it in production. The placeholder above is long enough to satisfy the `z.string().min(32)` check in `src/config/env.ts`.
-- `prisma migrate deploy` applies committed migrations. **Never** `prisma db push` in CI — it bypasses the migration history.
-- `prisma generate` runs after `migrate deploy` so `@prisma/client` matches the schema. (`migrate deploy` does not regenerate the client; `migrate dev` does, but `migrate dev` is interactive and not for CI.)
-- The E2E job seeds a test user via `pnpm db:seed` so the Credentials login flow has something to authenticate against.
-- E2E is gated on `github.event_name == 'push'` so PRs stay fast.
+- The `AUTH_SECRET` above is a throwaway for CI, long enough for the `min(32)` check in `src/config/env.ts`.
+- `prisma generate` runs after `migrate deploy`, which doesn't regenerate the client.
+- The E2E job seeds a user for the Credentials login, and runs only on `push` to keep PRs fast.
 
 ## Husky + lint-staged
 
@@ -139,8 +133,4 @@ The `lint-staged` config lives in `package.json` (see [`package.md`](package.md)
 }
 ```
 
-**Notes:**
-
-- Do not put `tsc --noEmit` in lint-staged — it's per-staged-file and TypeScript is project-wide; let CI handle it.
-- Do not skip hooks (`--no-verify`) as a workflow. If a hook is annoying, fix the underlying issue.
-- `prettier-plugin-prisma` (auto-loaded when present in deps) formats `schema.prisma` on commit.
+`tsc --noEmit` stays out of lint-staged, because it checks the whole project and not single files.

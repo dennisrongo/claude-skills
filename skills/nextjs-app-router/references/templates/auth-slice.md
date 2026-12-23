@@ -1,6 +1,4 @@
-# NextAuth integration (replaces the old auth slice)
-
-There is **no `authSlice.ts`** in this project. NextAuth's `SessionProvider` is the single source of session truth. This file documents how the pieces fit together so nobody is tempted to reintroduce a redundant Redux slice.
+# Session state (NextAuth, no auth slice)
 
 ## Where session state lives
 
@@ -9,7 +7,6 @@ There is **no `authSlice.ts`** in this project. NextAuth's `SessionProvider` is 
 | "Is the user signed in?" (client) | `useSession()` from `next-auth/react` |
 | User id, email, role (client) | `useSession().data.user` |
 | Server-side session inside a Route Handler | `await auth()` (or `requireSession()`) |
-| Server-side session inside a server component (layouts only) | `await auth()` — **but layouts should not need this; middleware already gated** |
 | Sign-in trigger | `signIn('credentials', { email, password, redirect: false })` from `next-auth/react` |
 | Sign-out trigger | `signOut({ callbackUrl: '/auth/login', redirect: true })` |
 | Auth gate at the network boundary | `middleware.ts` |
@@ -44,7 +41,7 @@ import { signOut } from 'next-auth/react';
 </Button>
 ```
 
-The Redux store's `signOutEvent` is also dispatched from the RTK Query base on 401 (see [`api-base.md`](api-base.md)) to clear cached queries. For a user-initiated sign-out, that happens implicitly when the next request 401s — but if you want to clear the cache immediately on click, dispatch `signOutEvent` before calling `signOut`:
+To clear cached queries at once on a user's click, dispatch `signOutEvent` first. On a 401 the base query already does this (see [`api-base.md`](api-base.md)).
 
 ```tsx
 import { useDispatch } from 'react-redux';
@@ -58,8 +55,6 @@ const onSignOut = () => {
 ```
 
 ## Module augmentation — `src/types/next-auth.d.ts`
-
-Without this, `session.user.id` is `undefined` in TypeScript even though the runtime callback puts it there.
 
 ```ts
 import 'next-auth';
@@ -89,11 +84,3 @@ declare module 'next-auth/jwt' {
   }
 }
 ```
-
-## Forbidden
-
-- A Redux `authSlice` storing `user`, `token`, or `expiresAt`. Use `useSession()`.
-- Manual `js-cookie` writes (`Cookies.set('token', ...)`). NextAuth owns the session cookie and it's `httpOnly` by design.
-- Decoding the NextAuth JWT on the client. Use the hook.
-- Calling `await auth()` inside a server `layout.tsx` "just to check". Middleware already gated. Calling `auth()` again is a round-trip with no behavior change.
-- A second auth library (`Clerk`, `Lucia`, custom JWT signer) running alongside NextAuth.

@@ -1,13 +1,5 @@
 # Setup and configuration
 
-## Contents
-1. Prerequisites
-2. First run
-3. Config fields
-4. Port rules inside a stack
-5. Special cases (private package feeds, HTTPS, file ownership, versions)
-6. How it works
-
 ## 1. Prerequisites
 
 All platforms:
@@ -53,7 +45,7 @@ Top level:
 | `browser.flags` | Extra Chromium flags, space-separated, e.g. `--ignore-certificate-errors` for a self-signed dev certificate. |
 | `docker.context` | Run every Docker command against this Docker context, for a daemon on another machine (`docker context create <name> --docker host=ssh://<user>@<host>`). `wt` then runs where your git repos are. |
 | `docker.pathMap` | With `docker.context`: `{ "<path prefix on this machine>": "<same folder as the Docker host sees it>" }`, e.g. `{ "//Mac/Home/": "/Users/me/" }`. Bind sources are translated through it; a worktree outside every prefix is refused instead of mounting a path the daemon cannot see. |
-| `hooks.afterUp` | A PowerShell command run once when a stack newly starts (not when it was already running; skip with `-NoHook`), with `WT_BRANCH`, `WT_SLOT`, `WT_VIEW_URL` and `WT_CDP_URL` set. A failing hook only warns. Typical use: open the live view, e.g. `wt dashboard`, or a launcher that first starts a port forward. |
+| `hooks.afterUp` | A PowerShell command run once when a stack newly starts (not when it was already running; skip with `-NoHook`), with `WT_BRANCH`, `WT_SLOT`, `WT_VIEW_URL` and `WT_CDP_URL` set. A failing hook only warns. Typical use: open the live view. |
 | `polling` | `true` sets polling env vars for common watchers (chokidar, webpack, dotnet). Only for worktrees on network or NTFS paths. |
 | `slots.max`, `slots.viewBase`, `slots.cdpBase` | Slot count and host port bases (view port = `viewBase + slot`). |
 | `services` | One entry per container, keyed by service name (lowercase; `net` and `browser` are reserved). |
@@ -69,7 +61,7 @@ Per service:
 | `env` | Environment variables. |
 | `mount` | `false` to not mount the worktree (databases, caches). Default `true` at `/src`. |
 | `repo` | Path to the main checkout of a different repo that holds this service. `wt up <branch>` mounts that repo's worktree for the same branch at `/src` when one exists (create it yourself with `git worktree add`). Without one, the service runs a shared detached worktree of `base`; `wt` never creates branches in this repo. |
-| `base` | With `repo`: the branch the shared fallback worktree is detached at (`<repo>-wt-base`). Every `wt up` moves it to the latest `origin/<base>` and discards local changes in it, so treat it as disposable. Default `develop`. |
+| `base` | With `repo`: the branch the shared fallback worktree is detached at (`<repo>-wt-base`). When it is behind `origin/<base>`, `wt up` moves it to the latest and discards local changes in it, so treat it as disposable. Default `develop`. |
 | `source` | Absolute path on the Docker host to mount at `/src` instead of the worktree, for a service that lives in a different repo. It is one shared checkout, not per-slot: every stack sees the same files and branch. Use `repo` for isolation. |
 | `volumes` | Paths kept in a per-stack Docker volume instead of the worktree — relative to `workdir` (`node_modules`, `bin`, `.venv`) or absolute (`/var/lib/postgresql/data`). |
 | `caches` | Named caches shared by **all** stacks, `{ "<name>": "<path in container>" }` — package caches such as `/root/.npm` or `/root/.cache/pip`. |
@@ -107,9 +99,9 @@ lockfiles) are root-owned on Linux and WSL. `wt down` and `wt chown` give them b
 `git worktree remove` can fail with `Permission denied` on the shared folder. Git has already
 unregistered the worktree at that point; delete just that folder through a container, for
 example `docker --context <name> run --rm -v <host path to the folder's parent>:/w <pulled image> sh -c "rm -rf /w/<folder>"`.
-Name the folder; never pass the share root.
+Name the folder; don't pass the share root.
 
-**Docker on another machine (e.g. a VM whose host runs the containers).** Keep git on the machine
+**Docker on another machine,** such as a VM whose host runs the containers. Keep git on the machine
 with the repos, share a folder so the Docker host sees the worktrees, and set `docker.context` plus
 `docker.pathMap`. Worktrees created by git on the VM record VM paths, so only the VM can run git on
 them; the containers only read the files. Credentials for pulling images are resolved by the
@@ -131,11 +123,8 @@ images, point `wt` at a second config folder with the `WT_HOME` environment vari
 
 ## 6. How it works
 
-- `net` (alpine, `sleep infinity`) owns the namespace and publishes the view and CDP ports on
-  `127.0.0.1` only.
-- Each configured service joins that namespace, with the worktree bind-mounted at `/src`, its
-  `volumes` in per-stack named volumes, and `caches` in shared `wt-cache-<name>` volumes.
+- `net` (alpine, `sleep infinity`) owns the namespace and publishes the view and CDP ports on `127.0.0.1` only.
 - `browser` runs Xvfb + Chromium + x11vnc + noVNC with a persistent profile volume, forwards CDP
   from 9222 to Chromium's loopback-only 9223, and restarts Chromium if it is closed.
-- Per branch, `~/.wt/stacks/<branch>/` holds `compose.json` (generated) and `mcp.json`; the slot map
-  is `~/.wt/slots.json`.
+- Per-service `volumes` are per-stack named volumes; `caches` are shared `wt-cache-<name>` volumes.
+- `~/.wt/stacks/<branch>/` holds `compose.json` (generated) and `mcp.json`; the slot map is `~/.wt/slots.json`.

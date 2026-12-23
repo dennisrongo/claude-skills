@@ -76,7 +76,4 @@ package-lock.json
 yarn.lock
 ```
 
-**Notes:**
-- `prettier-plugin-tailwindcss` sorts Tailwind class names automatically — keep class lists alphabetized without bikeshedding.
-- The `no-restricted-imports` rule is the scaffolder's enforcement of the date library / styling system choices. Removing these rules requires a discussion, not a unilateral edit.
-- Keep ESLint warnings *off* a fresh scaffold; warnings only show up after the project adds something that triggers them. CI runs `--max-warnings=0` so they fail loud.
+`no-restricted-imports` enforces the date and styling library choices. CI runs with `--max-warnings=0`, so a fresh scaffold has no warnings.

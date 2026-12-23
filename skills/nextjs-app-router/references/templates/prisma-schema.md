@@ -1,6 +1,6 @@
 # Prisma schema (NextAuth + domain)
 
-One `schema.prisma` file holds the NextAuth tables (so the Prisma adapter works) plus your domain models. Verify field shapes against the current `@auth/prisma-adapter` docs via context7 at scaffold time — the adapter's required columns evolve.
+One file holds the NextAuth tables and the domain models. Check the NextAuth columns against the current `@auth/prisma-adapter` docs, and the `generator` and `datasource` blocks against the resolved Prisma major.
 
 ## `prisma/schema.prisma`
 
@@ -152,11 +152,8 @@ pnpm exec prisma generate
 pnpm exec prisma studio
 ```
 
-## Forbidden
+## Rules
 
-- `prisma db push` in CI or against any shared database. Use `prisma migrate dev` (development) or `prisma migrate deploy` (everything else).
-- Running `prisma migrate reset` without explicit user confirmation — it drops the DB.
-- Editing migration files after they've been applied to any non-throwaway database. Create a follow-up migration instead.
-- Adding domain tables that reference `Account` or `Session` directly. Those are NextAuth's tables; reference `User` instead.
-- Storing OAuth tokens or sensitive secrets in domain models — they belong in `Account` (which NextAuth populates).
-- Plain-text passwords. Always `bcrypt.hash(password, 10)` (or higher cost factor) before storing.
+- `migrate reset` drops the database, so it needs the user's explicit confirmation. `db push` is for a throwaway local prototype only.
+- Domain tables reference `User`, not `Account` or `Session`.
+- OAuth tokens stay in `Account`. Passwords are stored only as bcrypt hashes with a cost of 10 or more.

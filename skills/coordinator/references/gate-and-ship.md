@@ -1,6 +1,6 @@
 # Gate and delivery
 
-The project's own gate decides. The coordinator's job is to run it on the right head and report honestly.
+The project's own gate decides. The coordinator runs it on the right head and reports what it saw.
 
 ## Running the gate
 
@@ -9,7 +9,7 @@ The project's own gate decides. The coordinator's job is to run it on the right 
 2. **Right head.** Builders run scoped checks. The gate runs the full set on the exact head and records the result next
    to that SHA. Recheck the head and base again before listing the PR.
 3. **Right scope.** Changed tests, the tests next to changed source, typecheck, and the project's checks for the touched
-   areas. ❌ The whole suite for an eleven-file change. ✅ The scoped run per PR and the full suite once a day.
+   areas. Run that per PR and the full suite once a day.
 4. **Callers of shared code.** When a PR changes something many callers depend on (auth, payments, access checks), run
    the callers' tests as well; search for the symbol's uses to find them.
 5. **Evidence that it ran.** A name filter can skip every assertion and still exit 0; a "changed files" check that reads
@@ -17,13 +17,15 @@ The project's own gate decides. The coordinator's job is to run it on the right 
 6. **Reuse, don't repeat.** If a lane already ran the full gate on the same head over the same base, read its results,
    check both SHAs and record the pass.
 7. **Other platforms.** If the project ships on several operating systems, list the checks you could not run as pending,
-   with the reason. ❌ Counting a Windows run as a macOS pass.
+   with the reason. A pass on one platform says nothing about another.
 
 ## Whose failure?
 
-Rerun the failing file alone: a timeout that passes alone is load. Run it on the base: a failure there is a baseline
-problem, and the question becomes whether the test is stale or the product is wrong. Anything else belongs to the
-candidate. A test is edited only when the new behaviour was intended.
+1. Clear generated output (types, caches) first; stale output produces errors that are not in the code.
+2. Rerun the failing file alone, twice. A timeout that passes both times is load; one isolated failure is real.
+3. Run it on the exact base. A failure there is a baseline problem, and the question becomes whether the test is stale or
+   the product is wrong.
+4. Anything else belongs to the candidate. Edit a test only when the new behaviour was intended.
 
 ## What blocks a review
 

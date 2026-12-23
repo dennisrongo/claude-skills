@@ -1,16 +1,14 @@
 # Updater wiring and end-to-end verification
 
-Lessons from shipping `tauri-plugin-updater` and first-run setup in a real Tauri 2 app
-(Windows + macOS). Read this before wiring the updater or verifying UI in a running app.
+Read this before wiring the updater or verifying UI in a running app, on Windows or macOS.
 
 ## Updater: keep release-only config out of `tauri.conf.json`
 
 - Track `plugins.updater = { pubkey: "<public key>", endpoints: [] }`. The **endpoint and
   `bundle.createUpdaterArtifacts: true` are injected only by the release script**, through
   `tauri build --config <file.json>` (the flag takes a JSON string or a file path; a file
-  avoids shell quoting on Windows). Result: dev and CI builds need no signing key and no
-  server; with `createUpdaterArtifacts` in the tracked config every build fails without
-  `TAURI_SIGNING_PRIVATE_KEY`.
+  avoids shell quoting on Windows). With `createUpdaterArtifacts` in the tracked config, every
+  dev and CI build fails without `TAURI_SIGNING_PRIVATE_KEY`.
 - The release script reads the key from `TAURI_SIGNING_PRIVATE_KEY` or a key file
   (`~/.tauri/<app>-updater.key`), sets `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (empty string
   when the key has no password), and runs `node node_modules/@tauri-apps/cli/tauri.js build`
@@ -42,8 +40,7 @@ Lessons from shipping `tauri-plugin-updater` and first-run setup in a real Tauri
   Relative URLs let the site resolve them under one configured base and reject anything outside
   it. Merge across machines with the same same-version rule, skip installers whose name lacks
   `_<version>_` (stale builds sit in the bundle folder), and upload both manifests last.
-- Ignore the output folder as `/release/`, not `release/`: the unanchored pattern also hides
-  `scripts/release/`, and the release scripts never reach git (it happened; nothing warns).
+- Ignore the output folder as `/release/`; unanchored, the pattern also hides `scripts/release/`.
 
 ## Proving the updater works, locally, without installing
 
@@ -106,6 +103,13 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 
 ## Driving the bundled app on macOS (over ssh)
 
+- Copy the tree without `node_modules`, `target` and `dist` (`tar -cz … | ssh host 'tar -xz'`) into a scratch
+  directory, never the user's clone. Run `npm ci && npm run build && cargo test`, then
+  `npm run tauri build -- --debug --bundles app`.
+- To capture tracing output such as hotkey warnings, start `<App>.app/Contents/MacOS/<bin> > log 2>&1 &`.
+- Inspect window layer, bounds and on-screen state with a `swift` script over `CGWindowListCopyWindowInfo`.
+  Without Screen Recording permission `kCGWindowSharingState` reads 0 for every window, so report capture
+  protection as not visually verified rather than opening Terminal on the user's screen to get around it.
 - `open path/to/App.app` from ssh starts the app in the logged-in GUI session. `screencapture` fails over ssh,
   so read and drive the UI through accessibility instead (the ssh client, e.g. Terminal or sshd-keygen-wrapper, needs
   the Accessibility permission once).
@@ -116,7 +120,7 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
   `element.actions.byName("AXPress").perform()`.
 - A `<select>` reads as `AXPopUpButton` whose value is the **displayed** option. If React's `value` isn't among
   the options, WebKit shows the first one, so a value that disagrees with the app's saved setting exposes a
-  filtered-out option. That is how the GUI-PATH bug above showed up.
+  filtered-out option.
 - Seed state through the app-data folder (`~/Library/Application Support/<identifier>/settings.json`) before
   launching, back up what was there, and remove it afterwards. Read the app's log from `~/Library/Logs/<identifier>/`.
 - Poll for completion by re-walking the tree (for example until a Stop button disappears) rather than sleeping a

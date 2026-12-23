@@ -1,6 +1,6 @@
 # User documents as files in a folder the user picks
 
-Notes from moving a teleprompter's scripts out of one app-data JSON file and into one Markdown file per script, in a folder that defaults to the OS Documents folder and can be changed in Settings. The same pattern fits any app whose data is the user's own writing: notes, scripts, snippets, prompts.
+For an app whose data is the user's own writing (notes, scripts, snippets, prompts): one Markdown file per document, in a folder that defaults to the OS Documents folder and can be changed in Settings. The examples use a script editor.
 
 ## Where the folder goes by default
 
@@ -70,5 +70,5 @@ The dialog is an ordinary Win32 `#32770` window, owned by the Tauri window and t
   - `EnumChildWindows` to find the `Edit` that is a direct child of the dialog. That's the "Folder:" field.
   - `SendMessage(WM_SETTEXT)` with the full path, then `PostMessage(BM_CLICK)` on the `Button` titled `Select Folder`.
 - Declare `SendMessage` with `CharSet=CharSet.Unicode`. Without it, the ANSI version receives the UTF-16 string and the field gets only its first letter. The dialog then shows a "Path does not exist" task dialog, with the same title and an `OK` button you have to dismiss.
-- `AutomationElement.RootElement.FindAll(...)` across the whole desktop hung for minutes in a busy session. Use `AutomationElement.FromHandle(hwnd)` only to read a message box's text (its `DirectUIHWND` text isn't visible to `GetWindowText`). `TreeScope` needs `Add-Type -AssemblyName UIAutomationTypes` as well as `UIAutomationClient`.
+- `AutomationElement.RootElement.FindAll(...)` across the whole desktop can hang for minutes in a busy session. Use `AutomationElement.FromHandle(hwnd)` only to read a message box's text (its `DirectUIHWND` text isn't visible to `GetWindowText`). `TreeScope` needs `Add-Type -AssemblyName UIAutomationTypes` as well as `UIAutomationClient`.
 - `SendKeys` (Alt+D, then type the path) is unreliable: the dialog often isn't the foreground window, and the keys go to another app.

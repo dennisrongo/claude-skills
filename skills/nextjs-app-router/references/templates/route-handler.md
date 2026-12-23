@@ -1,6 +1,6 @@
 # Route Handler template
 
-Route Handlers under `src/app/api/**/route.ts` are the backend. Every one (except `/api/auth/[...nextauth]` and explicit public endpoints like `/api/health`) authenticates with `requireSession()`, validates inputs with the feature's Zod schema, and accesses the DB through the Prisma singleton.
+Every handler except `/api/auth/[...nextauth]` and deliberate public endpoints starts with `requireSession()`.
 
 ## `src/app/api/{{feature}}s/route.ts` — list + create
 
@@ -108,7 +108,7 @@ export const DELETE = withApiErrors(async (_req: Request, ctx: RouteContext) => 
 
 ## Public handlers (e.g. health check)
 
-The matcher in `middleware.ts` already excludes `/api/auth/*`. Other `/api/*` routes aren't redirected by middleware (they run their own `requireSession()`). A public handler simply omits the session check:
+A public handler omits the session check and says so in a comment:
 
 ```ts
 // src/app/api/health/route.ts
@@ -116,24 +116,14 @@ import { NextResponse } from 'next/server';
 export const GET = () => NextResponse.json({ ok: true });
 ```
 
-Comment in the file so the absence of `requireSession()` is intentional, not an oversight.
+## Rules
 
-## Forbidden
+- `userId` comes from `session.user.id`, never from the request.
+- `$queryRaw` uses the tagged template form.
+- `withApiErrors` logs unexpected errors and returns a generic 500. A handler with its own try/catch does the same, so error details don't leak.
+- Slow work goes to a queue. The skill doesn't ship one; ask the user which to use.
 
-- **No `requireSession()` call** in any handler outside `/api/auth/*` and explicitly-public ones (and the public ones must comment why).
-- **Trusting `userId` from the request body.** Always read it from the session: `session.user.id`.
-- **Returning the full record on POST/PATCH without checking ownership first** on updates — the `where: { id, userId }` predicate is the gate.
-- **`prisma.$queryRaw` with string concatenation.** Use parameterized template literals (`prisma.$queryRaw\`... ${value} ...\``) or stick to the typed query builder.
-- **Catching and re-throwing without logging.** `withApiErrors` logs unexpected errors; if you write your own try/catch, log unexpected ones at least once.
-- **Returning 500 with the raw error message.** Leaks stack traces. `withApiErrors` returns a generic message; if you write your own, do the same.
-- **Long-running work in a handler.** Route Handlers run per-request. For background work, dispatch to a queue (the skill doesn't ship one — ask the user to pick).
-- **`Set-Cookie` headers writing your own session cookie.** NextAuth owns the session cookie; setting a parallel one is the "custom JWT alongside NextAuth" anti-pattern.
-
-## Why we import the schema from the feature folder
-
-The form (`_components/{{Feature}}Form.tsx`) and the handler validate the same shape. If the handler had its own schema, drift would silently let the form post payloads the handler accepts but the form's UI hasn't accounted for — or vice versa. One Zod schema in `(app)/{{feature}}s/schema.ts` is the contract; both sides import it.
-
-## Handler test (optional but recommended)
+## Handler test
 
 ```ts
 // tests/unit/{{feature}}.handler.test.ts

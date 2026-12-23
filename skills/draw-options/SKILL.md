@@ -13,45 +13,36 @@ description: >-
 
 # Draw Options
 
-Brainstorming options is easier to judge when each one is drawn: what it includes, what is good, what is not. This skill draws them on the user's tldraw offline desktop app through a small helper, `scripts/oc.mjs` (`<skill>` below means the directory holding this file), and keeps the files tidy.
+Draws a decision's options on the user's tldraw offline desktop app through `scripts/oc.mjs` (Node 20+, no packages). `<skill>` below is the directory holding this file. Command details, exit codes and the `matrix` and `tree` spec formats are in [references/protocol.md](references/protocol.md).
 
-## When to use this skill
+## Step 0 — preflight
 
-- "draw the options" / "diagram the options for this task"
-- "pros and cons on a canvas" / "compare these approaches visually"
-- Scoping how a feature should behave and the choices are worth seeing side by side
-
-## Step 0 — preflight, always first
-
-`node <skill>/scripts/oc.mjs check` decides everything that follows:
+Run `node <skill>/scripts/oc.mjs check` first. Its `state` decides the rest:
 
 | `state` | Meaning | Do |
 | --- | --- | --- |
 | `ready` | App installed and answering | Continue |
-| `not-running` | Installed, server not answering | Tell the user to open tldraw offline, rerun `check` once |
-| `not-installed` | App not found | Say so, give the options as a Mermaid diagram or table in chat, report `Canvas: not run` |
+| `not-running` | Installed, server not answering | Ask the user to open tldraw offline, then rerun `check` once |
+| `not-installed` | App not found | Say so |
 
-- ❌ Drawing "to a file" yourself, or reporting a canvas you did not see answer.
-- ✅ A non-`ready` state ends the canvas path; the chat fallback still answers the question.
+If it is still not `ready`, the canvas path ends: give the options as a Mermaid diagram or table in chat and report `Canvas: not run`. Don't write a `.tldraw` file yourself.
 
 ## Workflow
 
-1. **Collect the options** from the conversation: 2 to 4, each with a name, `includes`, `pros`, `cons`. Items are short (120 characters or fewer, 12 or fewer per list). A con or pro you do not know is left out, never invented. Set `recommended` (an option's exact name) and the matrix `recommendation` only when the user stated or agreed to a preference; otherwise leave both out and report `Recommended option: none`.
-   - ❌ `"recommended": "One-click"` because it looked simplest to you; the canvas then shows your pick as the user's.
-   - ✅ No `recommended` field until the user says which option they lean toward.
-2. **Pick layouts** by what you can observe:
+1. **Collect the options** from the conversation: 2 to 4, each with a name, `includes`, `pros` and `cons`, at most 12 items per list and 120 characters per item. Leave out a pro or con you don't know. Set `recommended` (an option's exact name) or the matrix `recommendation` only when the user stated or agreed to that preference, because the canvas shows it as the user's choice, not yours.
+2. **Pick layouts:**
 
-   | Observable | Layouts |
+   | When | Layouts |
    | --- | --- |
    | Always | `columns` |
-   | The user is scoping what a feature does, or you can name 3+ criteria shared by every option | add `matrix` |
+   | The user is scoping what a feature does, or 3+ criteria are shared by every option | add `matrix` |
    | Choosing one option opens a follow-up decision you can name (put it in that option's `then` list) | add `tree` |
 
-3. **Name the file** `<task#>-<short-desc>`; with no task number, `<yyyy-mm-dd>-<short-desc>`. Run `node <skill>/scripts/oc.mjs open "<name>"` and keep the returned `id`. The file is created under the right name from the start, never renamed afterwards.
-4. **Draw.** Write the spec as JSON in your scratch folder, then `node <skill>/scripts/oc.mjs draw <id> columns spec.json`, and the same for `matrix` / `tree`. Layouts stack downward on one page.
-5. **Finish.** `node <skill>/scripts/oc.mjs finish <id>` saves, measures the file and takes a screenshot. Read the screenshot file before reporting.
+3. **Open the file:** `node <skill>/scripts/oc.mjs open "<name>"`, and keep the returned `id`. The name is `<task#>-<short-desc>`, or `<yyyy-mm-dd>-<short-desc>` with no task number. Don't rename the file later.
+4. **Draw:** write the spec as JSON in your scratch folder, then `node <skill>/scripts/oc.mjs draw <id> columns spec.json`, and the same for `matrix` and `tree`. Layouts stack downward on one page. The builders size cards to their text and fail rather than overlap, so don't place shapes by hand.
+5. **Finish:** `node <skill>/scripts/oc.mjs finish <id>` saves, measures the file and takes a screenshot. Look at the screenshot before reporting.
 
-`columns` spec (formats for `matrix` and `tree` are in [references/protocol.md](references/protocol.md)):
+`columns` spec:
 
 ```json
 {"title": "Report export", "question": "How should users export a report?", "recommended": "Emailed",
@@ -60,24 +51,18 @@ Brainstorming options is easier to judge when each one is drawn: what it include
   {"name": "Emailed", "includes": ["Request dialog"], "pros": ["Handles big reports"], "cons": ["Needs a job queue"]}]}
 ```
 
-- ❌ Placing shapes by hand with your own coordinates.
-- ✅ The helper's builders: they size cards to the text and fail rather than overlap.
+When `draw` returns `ok: false`, read `message`. `bad-spec` lists what to fix; `layout lints remain` means shorten the longest label or cell. Fix exactly that and retry once. A failed draw is rolled back, so the retry doesn't duplicate anything. After a second failure, stop, report it, and answer in chat.
 
-## Files — keep them tidy
+## Files
 
-- Files live in `~/.claude/diagrams/` (override with `--dir`), outside every repo, so nothing is committed.
-- A new file opens in the app by itself. One file per task: the same task again, `open` with the same name finds the file, opens it if it was closed, and the next `draw` adds below. State `exists-not-open` means the app did not open it within 15 seconds; ask the user to open that file, then stop.
-- Shapes and text only. No pasted images or screenshots on the canvas.
-- Leave the user's own Untitled or other canvases alone. Never draw on a document you did not create or open here.
-- `finish` prints `bytes`; if `sizeWarning` is set, tell the user.
-- Cleanup: `node <skill>/scripts/oc.mjs list` shows age and size. Delete only after the user names the file, then `remove <file> --yes`. Never delete unprompted.
-- Nothing sensitive on the canvas: no real names, record IDs, credentials, or personal data; generic titles.
+- Files live in `~/.claude/diagrams/` (`--dir` overrides), outside every repo so nothing gets committed.
+- One file per task. `open` with the same name finds the existing file, reopening it if it was closed, and the next `draw` adds below. `exists-not-open` means the app did not open it within 15 seconds: ask the user to open that file, then stop.
+- Draw only on a document you created or opened here; the user's other canvases stay untouched.
+- Shapes and text only, no pasted images. Keep real names, record IDs, credentials and personal data off the canvas.
+- If `finish` sets `sizeWarning`, tell the user.
+- For cleanup, `node <skill>/scripts/oc.mjs list` shows age and size. Run `remove <file> --yes` only for a file the user named.
 
-## Failure protocol
-
-`draw` returns `ok: false`: read `message`. `bad-spec` lists what to fix. `layout lints remain` means shorten the longest label or cell. Fix exactly that and retry once; a failed draw is rolled back, so a retry does not duplicate. A second failure: stop, report it, answer in chat.
-
-## Report — these slots are required
+## Report
 
 ```
 Draw options
@@ -89,9 +74,6 @@ Draw options
 - Recommended option: <name> | none
 ```
 
-A value you did not observe is `not run` or `no`. `File` is filled only from a successful `finish`. Zero options worth drawing is a valid outcome: say so instead of padding.
+Fill every slot. A value you did not observe is `not run` or `no`, and `File` comes only from a successful `finish`. If no options are worth drawing, say so instead of padding.
 
-## Notes
-
-- Verified on Windows only; elsewhere `check` looks in the usual app-data location and reports `not-installed` or `not-running` if the app is absent.
-- The helper needs Node 20+ and no packages.
+Verified on Windows only. Elsewhere `check` looks in the usual app-data location.

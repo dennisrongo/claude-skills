@@ -15,12 +15,13 @@ hand-over, or stop and say what you need.
 - Base: <sha>. Run `git fetch origin`. If `<branch>` exists at `<sha>`, switch to it; if it does not exist,
   `git switch -c <branch> <sha>`; if it exists at another commit, stop and report. Then install dependencies (through
   `bash <throttle.sh path>` when the install builds anything).
-- Never merge. Push only `<branch>`. No force-push, no bare `git pull` or `git push`. Commits follow the project's
-  convention.
+- Never merge, except the base into `<branch>` when the coordinator asks. Push only `<branch>`. No force-push, no bare
+  `git pull` or `git push`. Commits follow the project's convention.
 
 ## Finished when
 - <exact scoped checks>, each reported with its command, exit status and counts. For UI work, screenshots at <widths> in
   every theme.
+- Figures shown to users come from the module that defines them, never from memory or a placeholder.
 
 ## Delivery: builders
 1. `git push -u origin <branch>`.

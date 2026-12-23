@@ -1,6 +1,8 @@
 # `middleware.ts` template (NextAuth-driven)
 
-This is **the** auth gate. Place at the project root (not in `src/`). Next.js requires this exact filename and location.
+This is the page-level auth gate. It must sit beside `app/`, so in this layout it is `src/middleware.ts`. Next.js ignores a copy at the project root when `app/` is under `src/`, and every page is then ungated. From Next 16 the file is `proxy.ts` with an export named `proxy`; `middleware.ts` still works there but is deprecated.
+
+Route groups don't appear in URLs, so `(app)/dashboard` is `/dashboard`. Replace the `/app` and `/app/dashboard` paths below with the project's real ones.
 
 ## Variant A — Plain NextAuth `auth` (covers most projects)
 
@@ -17,9 +19,7 @@ export const config = {
 };
 ```
 
-NextAuth's `auth` returns 302s to `pages.signIn` for unauthenticated requests to anything matched by the `authorized` callback in `auth.config.ts`. If `authorized` isn't defined, all matched routes require a session.
-
-The `authorized` callback in `auth.config.ts`:
+The `authorized` callback in `auth.config.ts` decides, and `false` redirects to `pages.signIn`. Gate everything that isn't public rather than listing signed-in paths, so a new page is gated by default. This version of the callback does that:
 
 ```ts
 // inside src/auth.config.ts
@@ -91,8 +91,6 @@ export const config = {
 
 **Notes:**
 
-- `auth.config.ts` must be **Edge-safe**: no Prisma adapter, no `@/lib/db`, no Node-only imports. The middleware runs on the Edge runtime; importing Node-only code crashes the production build with a confusing "module not found in edge runtime" error.
-- The matcher excludes `api/auth` so NextAuth's own `/api/auth/[...nextauth]` route is reachable without recursion.
-- Other `/api/**` routes (your Route Handlers) are excluded *from middleware redirects* because the matcher targets pages — handlers run their own `requireSession()` check and return JSON 401s rather than 302s.
-- Role claims: add them in the `jwt` callback inside `auth.config.ts` (or `auth.ts` if the role comes from the DB). Module-augment `Session` and `JWT` in `src/types/next-auth.d.ts`.
-- Do **not** add a `src/proxy.ts` or `src/middleware/*.ts` — Next.js only looks at `middleware.ts` at the project root.
+- The matcher also covers `/api/**` apart from `/api/auth`. Return `true` for paths that start with `/api`, so handlers can answer 401 as JSON instead of being redirected to the login page.
+- Keep `auth.config.ts` free of Prisma, `@/lib/db` and other Node-only imports. On the Edge runtime they fail the production build with "module not found in edge runtime".
+- Set role claims in the `jwt` callback and declare them in `src/types/next-auth.d.ts`.

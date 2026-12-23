@@ -1,33 +1,22 @@
-# ASP.NET Core request scope and hot paths
+# ASP.NET Core request scope
 
 Source: ASP.NET Core best practices.
 
-## Blocking and bodies
+## Bodies and results
 
-- The request path stays async end to end, with no blocking I/O.
-- Read bodies with async APIs (`ReadFormAsync`, `ReadToEndAsync`, `DeserializeAsync` on the stream). Never `Request.Form` or a sync read; Kestrel does not support sync reads.
-- Never read a large request or response body into one `string` or `byte[]`: it lands on the large-object heap, and running out of memory is a denial of service. Stream it.
-- `Request.ContentLength` can be null. Null means unknown, not zero, and a comparison such as `> limit` is then false.
-
-## Results
-
-- Return large collections in pages (page size and index) with a cap.
-- Return a materialized list (`ToListAsync`) or `IAsyncEnumerable<T>`. A lazy `IEnumerable` is enumerated synchronously by the serializer.
+- Read bodies with async APIs (`ReadFormAsync`, `ReadToEndAsync`, `DeserializeAsync` on the stream), not `Request.Form` or a sync read, which Kestrel rejects by default.
+- Stream large bodies. Reading one into a single `string` or `byte[]` lands on the large-object heap and lets a caller exhaust memory.
+- `Request.ContentLength` can be null, which means unknown. A check such as `> limit` is then false and lets the request through.
+- Page large collections, with a cap on page size.
+- Return a materialized list or `IAsyncEnumerable<T>`. The serializer enumerates a lazy `IEnumerable` synchronously.
 
 ## HttpContext
 
-- Do not store `HttpContext`, or `IHttpContextAccessor.HttpContext`, in a field. Read it at the point of use and null-check it.
-- It is not thread-safe: never touch it from parallel tasks. Copy the values you need first.
-- Never use it after the request completes. An `async void` action completes the request early.
-- Do not capture it, or request-scoped services such as a `DbContext`, in work that outlives the request. Copy the values and create a scope from `IServiceScopeFactory`.
-- Status and headers cannot change once the body has started: check `Response.HasStarted` or use `OnStarting`. Do not call `next()` after writing the body.
+- Read `IHttpContextAccessor.HttpContext` at the point of use and null-check it. Don't store it in a field.
+- It isn't thread-safe and isn't valid after the request ends. Copy the values you need before starting parallel or background work, and give background work its own scope from `IServiceScopeFactory` instead of a captured `DbContext`.
+- Status and headers can't change once the body has started: check `Response.HasStarted` or use `OnStarting`. Don't call `next()` after writing the body.
 
-## Long-running work
+## Long work and hot paths
 
-- Do not wait for it inside the request. Use a hosted service, a queue or an out-of-process job, and tell the client asynchronously.
-
-## Hot paths and performance
-
-- Keep middleware and per-request code short; no long-running tasks in middleware.
-- Exceptions are rare. Do not use them for normal flow.
-- Optimize only measured hot paths (caching, `ArrayPool`, pooling, compiled queries), never by default.
+- Work that outlasts a reasonable request goes to a hosted service, a queue or another process, and the client learns the result asynchronously.
+- Add caching, pooling, `ArrayPool` or compiled queries only for a measured hot path.

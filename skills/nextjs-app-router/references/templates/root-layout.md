@@ -26,15 +26,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-**NO `'use client'`. NO data fetching. NO `await db.*`.** This is the only server component in the app and its job is to render `<Providers>`.
+It renders `<Providers>` and loads no data.
 
 ## No `src/app/page.tsx` by default
 
-`middleware.ts` handles `/`:
-- Signed-in users → `/app/dashboard` (302).
-- Signed-out users → `/auth/login` (302).
-
-Don't create an `app/page.tsx` unless the project has a public landing page. If it does, the page is `'use client'`:
+The middleware redirects `/` to the dashboard or to `/auth/login`. Create `app/page.tsx` only for a public landing page:
 
 ```tsx
 // src/app/page.tsx — ONLY if a marketing landing is needed
@@ -54,7 +50,7 @@ export default function LandingPage() {
 }
 ```
 
-**Forbidden** (do not generate):
+Don't generate this:
 
 ```tsx
 // ❌ server page doing a redirect
@@ -68,8 +64,6 @@ export default async function Home() {
   return <Dashboard data={data} session={session} />;
 }
 ```
-
-The middleware handles redirects. RTK Query handles data.
 
 ## `src/app/error.tsx` (CLIENT — Next requires it)
 

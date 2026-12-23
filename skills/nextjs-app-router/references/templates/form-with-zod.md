@@ -62,7 +62,7 @@ export function getMaxLengthsFromSchema(schema: ZodTypeAny): Record<string, numb
 }
 ```
 
-> The exact `_def` access details depend on the Zod major version. Verify against the version chosen at scaffold time (resolve via context7) and adapt — Zod's runtime introspection API has shifted between v3 and later versions.
+The `_def` access depends on the Zod major. Check it against the installed version and adapt.
 
 ## Composed form field — `src/components/forms/FormInputField.tsx`
 
@@ -118,11 +118,11 @@ export function FormInputField<TForm extends FieldValues>({
 }
 ```
 
-**No `dangerouslySetInnerHTML` for the label.** Labels are strings. If a future requirement is "render an inline `<strong>` in the label," accept a `ReactNode` instead of a string — never raw HTML.
+If a label ever needs markup, accept a `ReactNode`, not HTML.
 
 ## A real form — `src/app/(public)/auth/login/_components/LoginForm.tsx`
 
-The login form uses NextAuth's `signIn` directly — there is no `useLoginMutation` because auth is not a domain in the RTK Query slice.
+The login form calls NextAuth's `signIn` directly. Auth isn't a domain in RTK Query, so there is no `useLoginMutation`.
 
 ```tsx
 'use client';
@@ -184,8 +184,6 @@ export function LoginForm() {
 }
 ```
 
-**Why no `useLoginMutation`:** auth flows go through NextAuth (`signIn` / `signOut`), not through RTK Query. RTK Query is for domain data. Keeping these separate avoids the temptation to re-implement session state inside Redux.
-
 ## `UnsavedChangesWarning` integration
 
 For non-trivial forms, wrap the submit area with the guard:
@@ -197,4 +195,4 @@ import { UnsavedChangesWarning } from '@/components/UnsavedChangesWarning';
 <UnsavedChangesWarning when={form.formState.isDirty && !form.formState.isSubmitting} />
 ```
 
-`UnsavedChangesWarning` uses `window.beforeunload` + a Next router-events listener to prompt before navigating away.
+`UnsavedChangesWarning` covers closing and reloading the tab. It doesn't catch client-side navigation; see the note in [`env-and-utils.md`](env-and-utils.md).

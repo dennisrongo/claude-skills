@@ -1,6 +1,6 @@
-# Canonical Folder Layout
+# Folder layout
 
-This is the source-of-truth tree for a new project. Every file/folder listed here exists in a scaffolded project unless the user opted out. The skill must not reorganize this layout when adding features.
+The tree for a new project. Files marked optional appear only when the user chose them.
 
 ```
 {{project-name}}/
@@ -13,13 +13,12 @@ This is the source-of-truth tree for a new project. Every file/folder listed her
 ├── README.md
 ├── components.json                   # shadcn config; rsc: true, tsx: true
 ├── docker-compose.yml                # OPTIONAL — only when user picked "local Docker" DB host
-├── middleware.ts                     # NextAuth-driven route gate. Project-root, framework convention.
 ├── next.config.ts
 ├── next-env.d.ts                     # generated; do not edit
 ├── package.json                      # scripts: dev, build, start, lint, typecheck, test, test:e2e, db:*
 ├── playwright.config.ts
 ├── postcss.config.js
-├── tailwind.config.ts
+├── tailwind.config.ts                # Tailwind v3 only
 ├── tsconfig.json                     # strict + @/* alias
 ├── vitest.config.ts
 │
@@ -38,15 +37,15 @@ This is the source-of-truth tree for a new project. Every file/folder listed her
 │   └── favicon.ico
 │
 ├── src/
+│   ├── middleware.ts                 # NextAuth route gate; beside app/ or Next.js ignores it (proxy.ts from Next 16)
 │   ├── auth.ts                       # NextAuth (Auth.js v5) full config — adapter + providers + callbacks
 │   ├── auth.config.ts                # Edge-safe config (no DB / no adapter imports) — for middleware
 │   │
 │   ├── app/
-│   │   ├── layout.tsx                # SERVER — the ONE server component in the app. <html><body><Providers>
+│   │   ├── layout.tsx                # SERVER. <html><body><Providers>
 │   │   ├── error.tsx                 # global error boundary ('use client')
 │   │   ├── not-found.tsx
 │   │   ├── globals.css
-│   │   ├── favicon.ico               # (optional duplicate of public/)
 │   │   │
 │   │   ├── api/
 │   │   │   ├── auth/
@@ -153,32 +152,11 @@ This is the source-of-truth tree for a new project. Every file/folder listed her
     └── setup.ts                      # @testing-library/jest-dom, vi globals
 ```
 
-## Rules that govern the layout
+## Rules
 
-1. **The root `app/layout.tsx` is the only server component that matters.** Every `page.tsx` is `'use client'`. Group layouts (`(app)/layout.tsx`, `(public)/layout.tsx`) stay server components but only because they render zero data — they pass children through to a client shell. **No file under `src/app/**` outside `route.ts` calls `await db.*` or `fetch()` for data.**
-
-2. **`src/app/api/**/route.ts` is the backend.** Every handler imports from `@/auth` (or `@/lib/api-auth`) and `@/lib/db`. Every handler authenticates first. Inputs validated with the feature's Zod schema. Responses are JSON.
-
-3. **`_components/` and `_hooks/` are private.** Anything inside `_<name>/` may only be imported by files in the same route folder or its descendants. If two routes need the same component, lift it to `src/components/`.
-
-4. **One RTK Query base; many injected slices.** `redux/api/api.ts` is the only file that calls `createApi(...)`. All other `*Api.ts` files import that `api` and call `api.injectEndpoints(...)`. `baseUrl` is `'/api'` (same-origin) and `credentials: 'include'` lets the NextAuth session cookie ride along.
-
-5. **`middleware.ts` is the only auth gate at the network boundary.** It re-exports (or wraps) `auth` from `src/auth.config.ts` (Edge-safe — no DB imports). No `src/proxy.ts` or `src/middleware/*.ts` standing in for it.
-
-6. **`src/auth.ts` vs `src/auth.config.ts`.** Two files because the Edge runtime (where `middleware.ts` runs) can't import the Prisma adapter or any Node-only code. `auth.config.ts` holds providers + callbacks that are Edge-safe. `auth.ts` extends that config with the adapter and re-exports `{ handlers, auth, signIn, signOut }`. The split is mandatory for v5 + Prisma — don't collapse it.
-
-7. **Prisma migrations are committed.** `prisma/migrations/**` is checked in. CI runs `prisma migrate deploy`, not `prisma db push`. Never `prisma db push` in CI.
-
-8. **Domain models live with their feature.** A `Customer` type used only by `(app)/customers/` lives in `(app)/customers/types.ts` or is inferred from the Zod schema. Cross-cutting types in `src/types/`.
-
-9. **Feature schemas are local AND shared with handlers.** `(app)/<feature>/schema.ts` exports Zod schemas owned by that feature. The matching `app/api/<feature>/route.ts` imports the same schema for request validation. Same Zod, two sides.
-
-10. **`tests/` mirrors `src/` loosely.** Tests organized by what they test, not 1:1 parity.
-
-11. **`public/` holds only static assets.** No code.
-
-12. **No duplicate-by-case paths.** Linux CI breaks what works on Windows/macOS.
-
-13. **`components/ui/` is owned, not imported.** shadcn primitives are generated *into* the project.
-
-14. **No `'use server'` directive anywhere.** This project doesn't use Server Actions. Mutations go through RTK Query → Route Handlers.
+- **Only `route.ts` files touch data.** Layouts and pages under `src/app/` don't call Prisma or fetch.
+- **Imports go one way.** `app/` imports from `components/`, `redux/`, `lib/` and `config/`. Route Handlers import `@/lib/db`, `@/lib/api-auth` and feature schemas, never `redux/`. `redux/` reaches handlers over HTTP and never imports them. `components/ui/` imports no feature code.
+- **`_components/` and `_hooks/` are private** to their route folder and its descendants.
+- **Schemas and types live with their feature.** `src/types/` is for types that cross features.
+- **`prisma/migrations/` is committed.** Don't edit a migration once it has run on a database you can't throw away; add another.
+- **`tests/`** is organized by what is tested, not as a mirror of `src/`.

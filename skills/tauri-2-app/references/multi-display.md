@@ -1,8 +1,7 @@
 # Second displays and mirrored windows
 
-Notes from building a teleprompter output (Elgato Prompter) next to a floating overlay. The
-same rules apply to any app that puts a window on a chosen monitor (presenter screens, stage
-displays, kiosk outputs) or shows the same content in two windows at once.
+For an app that puts a window on a chosen monitor (teleprompter, presenter screen, kiosk) or shows
+the same content in two windows at once. The examples come from a teleprompter with a floating overlay.
 
 ## Naming monitors
 
@@ -61,7 +60,7 @@ The windows wrap differently (different widths and text sizes), so pixel offsets
   - Never reports position or side effects (auto-pause, "block reached"), but toggles its own visual state locally.
   - Clears its follow target on a backend seek, so a stale broadcast can't pull it back.
 - **Hand scroll on the follower**: wait until the hand stops (~400 ms), then send one seek to the backend. It then moves every window there. Seeking on every scroll tick fights the user.
-- **Drift on switching**: if positions snap to "start of the line being read", every window that takes over re-snaps to *its* line start, and the position walks backwards on each switch (one line each time, 16 words on a wide screen). Fix: a window doesn't report while the backend's position already lies on its reading line.
+- **Drift on switching**: if positions snap to "start of the line being read", every window that takes over re-snaps to *its* line start, and the position walks backwards on each switch. Fix: a window doesn't report while the backend's position already lies on its reading line.
 - Choose the leader from which windows are visible (emit an `outputs` event from the backend). A hidden window must never lead: its rAF is throttled and its layout is stale.
 - When a hidden window is shown, emit a non-smooth seek to the current position so it starts aligned.
 

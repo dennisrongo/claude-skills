@@ -45,4 +45,4 @@ Every array above can be missing on a given record. Guard every read.
 
 ## Seen but not used
 
-Assistant records also carry `attributionSkill`, `attributionPlugin`, `attributionMcpServer`, `attributionMcpTool` and `attributionAgent`. Their meaning is unconfirmed, so the scan does not treat them as evidence.
+Assistant records also carry `attributionSkill`, `attributionPlugin`, `attributionMcpServer`, `attributionMcpTool` and `attributionAgent`. Their meaning is unconfirmed, so the scan does not count them.
