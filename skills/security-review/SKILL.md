@@ -31,11 +31,12 @@ A defensive audit of code the user owns or is authorized to audit. The result is
 - **SSRF/redirects.** Outbound URLs built from input; redirect targets without an allowlist.
 - **deserialization/mass-assignment.** External input deserialized into types with side effects; request bodies bound straight to entities, so a caller can set `role` or `price`.
 - **crypto.** Hand-rolled schemes, fast hashes for passwords, non-cryptographic randomness for tokens, secrets compared in non-constant time.
+- **lockout by a new gate.** For every new or tightened refusal (a 401/403, a validation, a token or claim match), compare how it matches values with how the store matches them: one-sided `Trim` or `ToLower`, or a case-sensitive `==` against a collation that ignores case and trailing spaces. If a dev database is reachable and the project's rules allow it, count the stored rows the gate would refuse with an aggregate query, never row contents.
 - **dependency CVEs.** Only from an audit tool you ran (`npm audit`, `dotnet list package --vulnerable`, `pip-audit`, `cargo audit`), with its output quoted. Without a run, the verdict is `not checked`.
 
 ## Findings and severity
 
-A finding says who does what and gains what, where *who* is an unauthenticated user, any logged-in user, another tenant or an insider. For example: "`GET /api/invoices/{id}` checks login but not ownership (`InvoiceController.cs:41`), so any logged-in user who increments `id` reads other customers' invoices. Critical." If no path can be constructed, it is hardening advice. The path sets the severity:
+A finding says who does what and gains what, where *who* is an unauthenticated user, any logged-in user, another tenant or an insider. For example: "`GET /api/invoices/{id}` checks login but not ownership (`InvoiceController.cs:41`), so any logged-in user who increments `id` reads other customers' invoices. Critical." A lockout finding instead names which legitimate users are refused and how many, and is **high** when stored rows match and **medium** when the system merely still accepts such values on save. If no path can be constructed, it is hardening advice. The path sets the severity:
 
 - **critical**: unauthenticated or cross-tenant access to data, remote code execution, or secret exposure.
 - **high**: privilege escalation by an authenticated user, or injection with input that really reaches the sink.
@@ -46,7 +47,7 @@ Zero findings is a valid result.
 
 ## Report format
 
-Findings run most severe first. The Coverage table always has all 8 rows; on a clean pass it is the deliverable.
+Findings run most severe first. The Coverage table always has all 9 rows; on a clean pass it is the deliverable.
 
 ```
 # Security review — <scope>
@@ -70,6 +71,7 @@ Each verdict is: checked (<evidence>) / not checked (<reason>) / N/A (<reason>)
 | SSRF/redirects | <verdict> |
 | deserialization/mass-assignment | <verdict> |
 | crypto | <verdict> |
+| lockout by a new gate | <verdict> |
 | dependency CVEs | <verdict> |
 
 Nothing found in the classes checked — not "secure".
