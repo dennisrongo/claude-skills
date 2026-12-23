@@ -36,6 +36,8 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 - "no default model": pass `--provider` and `--model`. Take what the user last used in a thread they started themselves; threads made by agents often use a smaller model.
 - Remember which run's end was already told. Right after an answer is sent, the thread still shows the old, finished run.
 - There is no command that stops a thread. Say that the app lets go of it and that it is stopped in T3 Code.
+- No command settles a thread either, but `thread show --json` has `settled`, and every agent there has a `t3_thread_organize` tool. So when the user approves the work, send the thread one message that asks for it, then look until `settled` is true. It took about 6 s and one short turn. Offer a switch to turn it off, ask nothing of a thread that is busy, and never let it hold up the approval: say it when the thread stays open. The MCP server of T3 Code could do it directly, but it asks for a sign-in code and the right to message every thread.
+- The command line is a large program. `thread show` took 1 to 6 s, and 25 s on a busy computer, where a 20 s limit left finished threads shown as working. Give it 60 s, and look at several threads side by side.
 
 ## Checking it
 
@@ -44,4 +46,5 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 - A check that makes the app ask an installed agent program waits for that program, not for the app. The same step took 5 to 12 s next to other work, so an 8 s limit failed once. Give it 30 s, and keep the short limits for what the app does alone.
 - Trust counts per git repo, so a new throwaway repo is refused even inside a trusted one. A plain folder in an ignored place of a trusted repo works for edits in the folder.
 - For Claude Code, `CLAUDE_CONFIG_DIR` gives a separate configuration without touching the user's, but it is not signed in. Never copy credentials into it.
+- For T3 Code, `t3 serve --base-dir <scratch> --port <free port>` is a separate server, and `T3CODE_HOME=<scratch>` in the app's environment points its `t3` calls there. Remove the inherited `T3CODE_*` variables when an agent runs the check. Threads started from the command line count as made by an agent, so that server knows no last used model: give the project a default one.
 - Afterwards remove the test sessions (`claude stop`, `claude rm`), the T3 project, and both sets of worktrees.
