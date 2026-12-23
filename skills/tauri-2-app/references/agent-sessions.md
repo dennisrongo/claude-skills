@@ -19,6 +19,8 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 ## Claude Code
 
 - Start: `claude --bg --name <title> --settings <file> --worktree <name> <prompt>` in the project's folder. It prints `backgrounded · <id> · <name>`. `--session-id` is ignored together with `--bg`, so read the id. The branch is called `worktree-<name>`.
+- Where it works needs a setting in that same `--settings` file. A background session moves its edits to a worktree of its own, even when you started it in the project folder, and the user then looks for the change in the wrong place: pass `{"worktree":{"bgIsolation":"none"}}` when they chose the folder. A `--worktree` branch starts from `origin/<default>`, so work that was not pushed is missing: pass `{"worktree":{"baseRef":"head"}}`. Write the same settings again when you resume.
+- With many MCP servers in the user's setup a session needs a minute or two before its first hook. Keep showing "starting" and don't call it failed.
 - `--bg` refuses a folder the user has not trusted yet. Say so and let them open Claude Code there once. Never write the trust setting for them.
 - Follow it with hooks in a settings file of your own, passed with `--settings`; it is added to the user's settings and leaves their files alone. Useful events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Stop`, `StopFailure`, `SessionEnd`. Without `StopFailure` a usage limit looks like work that never ends.
 - Write each hook as `command` plus `args`. No shell is involved then, and paths with spaces or quotes work. Let the app's own program be the hook (`<app> --step <session> <data folder>`): it writes to the database, prints nothing, always exits with 0, and must be quick because the agent waits for it (about 20 ms).
@@ -38,7 +40,8 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 ## Checking it
 
 - Most checks need no agent: run the app's real hook program with made-up events, and a small stand-in script for the CLI. That covers order, questions, failures, two sessions at once, and closing the app in the middle.
-- Then once with each real agent, in a throwaway repo with neutral text: start, question, answer, review. Compare `git status` and the branches of the main checkout before and after.
+- Then once with each real agent, in a throwaway repo with neutral text: start, question, answer, review. Let the task change a file, in the project folder and on an own branch: a task that only talks does not show where the edits land. Compare `git status`, the branches and the worktrees of the main checkout before and after. If the app has an MCP server, let a real session use it too (`claude -p … --mcp-config <file> --strict-mcp-config`).
 - A check that makes the app ask an installed agent program waits for that program, not for the app. The same step took 5 to 12 s next to other work, so an 8 s limit failed once. Give it 30 s, and keep the short limits for what the app does alone.
+- Trust counts per git repo, so a new throwaway repo is refused even inside a trusted one. A plain folder in an ignored place of a trusted repo works for edits in the folder.
 - For Claude Code, `CLAUDE_CONFIG_DIR` gives a separate configuration without touching the user's, but it is not signed in. Never copy credentials into it.
 - Afterwards remove the test sessions (`claude stop`, `claude rm`), the T3 project, and both sets of worktrees.
