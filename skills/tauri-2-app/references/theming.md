@@ -94,6 +94,10 @@ The transparent overlay must not get the canvas background: `html:not(.overlay-w
 - **Settings pages that switch sections** shift sideways when one section scrolls and the next doesn't. Put `scrollbar-gutter: stable` (`[scrollbar-gutter:stable]`) on the scroll container.
 - A dark app icon vanishes on a dark sidebar. Give it `dark:ring-1 dark:ring-line2`.
 - A focus ring drawn outside an element is cut off by a parent with `overflow-hidden` or `overflow-y-auto`. Give the scrolling box a few pixels of padding, or draw the ring inside with a negative `outline-offset`. Tab through every dialog to see it.
+- `showModal()` puts a dialog above everything, whatever the `z-index`. A message (toast) or menu outside it is covered and cannot be clicked. Draw it with a portal into the topmost open dialog, and keep a small list of the open ones.
+- Escape in a menu inside a dialog closes the dialog too. Listen on `window` in the capture phase and stop the event there. Place the menu again with a `ResizeObserver` when its content changes.
+- A dialog that React removes at once cannot animate out. On `close`, wait for `Promise.allSettled(dialog.getAnimations().map(a => a.finished))` and unmount it then. Without an animation (`prefers-reduced-motion`, tests) that is at once.
+- Slim scrollbars with `::-webkit-scrollbar` look right on Windows and Linux. Leave macOS alone, where the system's own ones hide by themselves.
 - A `<dialog>` scrolls by itself. If its body scrolls too, there are two scrollbars in a small window. Let only one of them scroll.
 
 ## See-through overlay windows

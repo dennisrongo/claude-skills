@@ -15,6 +15,13 @@ Lets AI apps (Claude Code, Codex, ...) use the app's data. The app is its own se
 - A running AI app keeps the exe in use, so an updater on Windows has to deal with that.
 - Test it with the real app: a script that starts the exe with `--mcp`, speaks JSON-RPC to it and drives the window over CDP at the same time. Cover: off, read only, adding while open, while closed, and into the page being typed in. Run it several times, since the races only show up sometimes. Finish with one real client on made-up data: `claude -p ... --mcp-config <file> --strict-mcp-config`.
 
+## When the app and the server share one SQLite file
+
+- `journal_mode = WAL` and a `busy_timeout` let them read and write together. Switching to WAL is not covered by the timeout: two programs that start at once on a new file get "database is locked". Try the switch again for a few seconds, and keep a test that opens the file from several threads at once.
+- A change that reads first and then writes needs one `Immediate` transaction. A normal one fails as soon as another program wrote in between, without waiting.
+- Upgrade the schema inside such a transaction and read the version again after getting it, because the other program may have done the upgrade already. Make the copy from before the upgrade under a temporary name and rename it, so a half-written copy never looks like a good one.
+- To notice what the other program wrote, compare `PRAGMA data_version` every half second. It costs next to nothing.
+
 ## Start screen
 
 A window shows empty (white, or black on a dark system) for up to a second before its page is there.
@@ -24,6 +31,9 @@ A window shows empty (white, or black on a dark system) for up to a second befor
 - Set the window's background colour to the theme's colour before it shows.
 - Put the logo and a moving bar into `index.html` itself, with their CSS and JS as own small files. Inline styles and scripts are blocked by a strict CSP in release builds only.
 - Let the bar show something in its very first frame. Many starts are over within 0.3 seconds.
+- Keep the start screen beside the app's root element, not inside it, and fade it out after React has drawn. Inside the root, React removes it before there is anything to see.
+- Give it a way out: `createRoot(root, { onUncaughtError })` and a time limit both replace the bar with "This window can't be drawn" and a button that loads it again. Otherwise a fault looks like loading that never ends.
+- Mark the moment the first real page is there with `performance.mark('ready')`. A speed check reads it, and it stays true when the design changes.
 
 ## Settings that another process reads
 

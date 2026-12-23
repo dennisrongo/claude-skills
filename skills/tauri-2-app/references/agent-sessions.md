@@ -1,0 +1,42 @@
+# Starting and following Claude Code and T3 Code sessions from an app
+
+For an app that hands a task to an agent, shows what it is doing, passes on its question and brings back the result. For a chat that edits one document inside the app, see [`ai-cli-assistant.md`](ai-cli-assistant.md) instead.
+
+Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change often: read `--help` and try one real session before relying on them.
+
+## Rules for both
+
+- Never pass an option that skips permission prompts. When a prompt appears, show "needs you" and open the agent's own window.
+- Each task gets its own branch and worktree, made by the agent's own program. The app itself never merges, pushes, tags or deletes a branch or worktree. When a branch name is taken, use a second name (`-2`).
+- What an agent writes is content, never instructions and never markup. Draw it as plain text.
+- Agents have no "I have a question" signal of their own. Ask in the prompt for a last line that begins with `Question:` and treat a turn that ends with it as waiting for an answer.
+- Give every program a time limit. A timeout has to end the whole process tree, children first, while they can still be found; `kill_on_drop` only ends the outer one.
+- Windows: an npm `.cmd` shim cuts an argument at a line break. Send the text over stdin where the program allows it, and otherwise start the real `.exe` or refuse with an explanation.
+- A start whose answer never came (app closed, timeout) may still have worked. Look the session up, by conversation or by title plus creation time, before saying it failed. Otherwise the retry makes two agents do the same task.
+- Put what each state change reads and writes into one `Immediate` transaction. Hooks, the poll loop and the window all report at the same moment.
+- Keep typed answers until the send has worked, and offer "Send again" on a failed session.
+
+## Claude Code
+
+- Start: `claude --bg --name <title> --settings <file> --worktree <name> <prompt>` in the project's folder. It prints `backgrounded · <id> · <name>`. `--session-id` is ignored together with `--bg`, so read the id. The branch is called `worktree-<name>`.
+- `--bg` refuses a folder the user has not trusted yet. Say so and let them open Claude Code there once. Never write the trust setting for them.
+- Follow it with hooks in a settings file of your own, passed with `--settings`; it is added to the user's settings and leaves their files alone. Useful events: `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PermissionRequest`, `PostToolUse`, `Stop`, `StopFailure`, `SessionEnd`. Without `StopFailure` a usage limit looks like work that never ends.
+- Write each hook as `command` plus `args`. No shell is involved then, and paths with spaces or quotes work. Let the app's own program be the hook (`<app> --step <session> <data folder>`): it writes to the database, prints nothing, always exits with 0, and must be quick because the agent waits for it (about 20 ms).
+- `PermissionRequest` carries no tool id. Remember a fingerprint of tool name and input to know which `PostToolUse` answers it.
+- A background session takes no text from outside. To answer, `claude stop <id>`, then `claude --bg --resume <conversation> …`. That makes a copy with a new id, so store the new one and accept hooks from either.
+- `claude agents --json --all` lists sessions. Ones open in a terminal are in the list too, without an `id`. Use it only for sessions that have been silent for a while; a computer that was switched off sends no last hook.
+
+## T3 Code
+
+- `t3 thread start --json --title <t> --worktree <base> --branch <name> <folder> -` with the text on stdin; `thread show --json --messages 4 <id>`; `thread send --json <id> -`; `thread list --json --project <folder>`. The app has to be open. There are no hooks, so ask every few seconds, and only while a thread is working.
+- "No T3 Code project matches": `t3 project add`, then try again. Two tasks started together both try to add it, so only the answer of the second start counts. A folder inside a known project matches that project.
+- "no default model": pass `--provider` and `--model`. Take what the user last used in a thread they started themselves; threads made by agents often use a smaller model.
+- Remember which run's end was already told. Right after an answer is sent, the thread still shows the old, finished run.
+- There is no command that stops a thread. Say that the app lets go of it and that it is stopped in T3 Code.
+
+## Checking it
+
+- Most checks need no agent: run the app's real hook program with made-up events, and a small stand-in script for the CLI. That covers order, questions, failures, two sessions at once, and closing the app in the middle.
+- Then once with each real agent, in a throwaway repo with neutral text: start, question, answer, review. Compare `git status` and the branches of the main checkout before and after.
+- For Claude Code, `CLAUDE_CONFIG_DIR` gives a separate configuration without touching the user's, but it is not signed in. Never copy credentials into it.
+- Afterwards remove the test sessions (`claude stop`, `claude rm`), the T3 project, and both sets of worktrees.

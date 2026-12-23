@@ -8,6 +8,7 @@ Measured in an app that keeps one JSON file per entry: 10,000 entries, 29 MB. Fr
 - For scrolling and typing, measure the longest time the page could not answer (a `MessageChannel` that keeps posting to itself), not an average.
 - `Emulation.setCPUThrottlingRate` with rate 4 over CDP shows what a slow laptop feels. Limits per step make it a check that fails when something gets slow again.
 - `tauri build --debug --no-bundle` has the production page inside and still honours debug-only test folders, so no dev server is needed.
+- Print how busy the processor was next to the times, and take the middle of several tries. Between starts let the app quit by itself; a killed WebView2 makes the next start slow.
 - Hard links stand in for thousands of photos, but NTFS allows about 1,000 names per file: write a fresh copy now and then.
 
 ## Starting
@@ -25,6 +26,11 @@ Measured in an app that keeps one JSON file per entry: 10,000 entries, 29 MB. Fr
 - Keep the state of a text field in its own small component. An "add" field whose text lived in the component that also draws the list was slow to type in with 5,000 items, because every letter drew the list again. Show about 100 items and a "Show more" button as well.
 - `Intl` objects are expensive to make and cheap to use: keep them. `localeCompare` with options makes one per call.
 - `useEffect(() => box.scrollTo(0, 0), [x])` returns the result of `scrollTo`. Newer browsers return a promise there, React takes it for a cleanup, and the page dies when the view closes. Use braces.
+
+- Data that arrives again every few seconds: let the backend stamp each part (projects, tasks, sessions) and send only parts whose stamp changed. In the page keep the old object for every item that is still equal, so `memo` rows stay untouched. An agent that reports each step then costs one row, not the whole list.
+- Put actions into a context whose value never changes, apart from the data, and memo the shell. Otherwise every step redraws the sidebar.
+- Opening a long page: draw what is in view first and the rest right after it with `useDeferredValue(full, firstRows)`.
+- A loop that asks at intervals must not be able to end up with a pause of zero. Write the pause as a number with a lower limit and test it, or one odd state uses a whole processor core.
 
 ## A second process that reads the same files (MCP server)
 
