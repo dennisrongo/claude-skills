@@ -14,10 +14,12 @@ case $slots in ''|*[!0-9]*|0) echo "throttle: COORD_SLOTS must be a positive int
 mkdir -p "$state" || exit 1
 
 held=""
+clearing=""
 child=""
 poller=""
 release() {
   [ -n "$poller" ] && kill "$poller" 2>/dev/null
+  [ -n "$clearing" ] && rm -f "$clearing"
   [ -n "$held" ] || return 0
   rm -f "$held/owner"
   rmdir "$held" 2>/dev/null
@@ -29,20 +31,37 @@ on_signal() {
 trap release EXIT
 trap on_signal INT TERM
 
+# Creates the file with this process id, or fails if it exists. The shell opens it with O_EXCL, so only one caller
+# wins; mkdir is not used as the lock because some versions report success for a folder another process just made.
+claim() {
+  (set -C; echo $$ > "$1") 2>/dev/null
+}
+
+dead() {
+  [ -n "$1" ] && ! kill -0 "$1" 2>/dev/null
+}
+
 # 0 = slot taken (path in $held), 1 = all slots busy, 2 = a dead owner's slot was cleared, try again now
 try_slots() {
   local n dir owner
   for n in $(seq 1 "$slots"); do
     dir="$state/slot-$n"
-    if mkdir "$dir" 2>/dev/null; then
-      echo $$ > "$dir/owner"
+    mkdir -p "$dir" 2>/dev/null
+    if claim "$dir/owner"; then
       held=$dir
       return 0
     fi
     owner=$(cat "$dir/owner" 2>/dev/null)
-    if [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; then
-      rm -f "$dir/owner"
-      rmdir "$dir" 2>/dev/null
+    # One caller clears at a time and reads the owner again first: another may have cleared and taken the slot since.
+    if dead "$owner" && claim "$dir.clearing"; then
+      clearing="$dir.clearing"
+      owner=$(cat "$dir/owner" 2>/dev/null)
+      if dead "$owner"; then
+        rm -f "$dir/owner"
+        rmdir "$dir" 2>/dev/null
+      fi
+      rm -f "$clearing"
+      clearing=""
       return 2
     fi
   done
