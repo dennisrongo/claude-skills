@@ -64,6 +64,13 @@ A task that stops early (blocked, abandoned) still tidies what it created; unpus
    Too big to keep: delete it and put the command that rebuilds it in the report.
    - ❌ Delete the virtual env with the scratch folder, then find at push time that the tests cannot run.
    - ✅ `kept: .venv-test 1.2 GB - tests before the push`, removed after the push.
+
+   Training state is resume state, not scratch: the prepared datasets, fold checkpoints, reports and training env of a
+   model the user keeps refining round after round (PhotoCull's retouch, look and cull networks, any `round-*` or
+   `*-lab` folder) stay, like a video's `edit/` folder, unless the user asks to remove them. Report their size.
+   - ❌ Delete the 84 GB training folder and its venv at the end of a round: the next round cannot compare against
+     the last and has to rebuild everything for hours (photocull, 2026-12-22).
+   - ✅ `kept: D:\PhotoCull-Training\round-2026-12-23 61 GB - training state for the next round`.
 6. **Stop what you started, by name.** Dev servers, watchers, local databases, containers, browser or preview tabs,
    port forwards, background shells: stop each by the PID, container id or tab you recorded. Never kill by image name
    (`taskkill /im node.exe`, `pkill node`): that takes the user's own processes with it.
