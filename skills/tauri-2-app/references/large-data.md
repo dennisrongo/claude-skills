@@ -22,6 +22,7 @@ Measured in an app that keeps one JSON file per entry: 10,000 entries, 29 MB. Fr
 
 - Items that never change in place can carry what was worked out for them in a `WeakMap` (labels, search text). Fill it in slices of about 8 ms once the app is quiet.
 - Searching letter by letter: look only among the last results while the new query starts with the old one.
+- Rows that can change their group (a favorite that moves to the top) belong in one keyed list, with the headings as keyed items between them. With one list per group React makes a new row, and the button that was just pressed loses the focus.
 - `memo` on rows and views needs stable callbacks; `content-visibility: auto` for long lists.
 - Keep the state of a text field in its own small component. An "add" field whose text lived in the component that also draws the list was slow to type in with 5,000 items, because every letter drew the list again. Show about 100 items and a "Show more" button as well.
 - `Intl` objects are expensive to make and cheap to use: keep them. `localeCompare` with options makes one per call.
