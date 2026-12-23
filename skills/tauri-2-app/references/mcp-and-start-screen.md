@@ -23,6 +23,18 @@ Lets AI apps (Claude Code, Codex, ...) use the app's data. The app is its own se
 - Upgrade the schema inside such a transaction and read the version again after getting it, because the other program may have done the upgrade already. Make the copy from before the upgrade under a temporary name and rename it, so a half-written copy never looks like a good one.
 - To notice what the other program wrote, compare `PRAGMA data_version` every half second. It costs next to nothing.
 
+## Tools that do what a window does
+
+When agents get to add or change what the person sets up in a window (projects, folders, colours):
+
+- One function in the storage layer checks the values for both. Otherwise the tool accepts what the window refuses, or the other way round.
+- An agent types a path where a person picks one. Take only full paths of folders that exist, and save the spelling the dialog would give (real case and backslashes on Windows, `..` resolved), or one folder is added twice. Refuse a git worktree and name its main folder: `.git` is then a file with `gitdir: <main>/.git/worktrees/<name>`.
+- Answer "it is there already" with the known item and a `confirm_new` flag instead of an error, and say in `hint` what to do next. Errors name the values that are allowed.
+- An edit changes only the fields it names, read and written in one `Immediate` transaction, because the window saves whole items.
+- The open app has to act on what arrives, not only show it: on an outside change, ask the store for items nobody has read yet, read them and watch their folders. If a folder changes while it is being read, throw that answer away and read again.
+- Keep what loses data with the person (removing a project with its tasks), and say so in the server instructions. Refuse to move a working directory while an agent works there.
+- In a check, give the first answer 30 s and print it if it took more than 2. Windows scans a program that was just built: normally 0.2 s, up to 4 s seen beside other work, and a 5 s limit failed once.
+
 ## Start screen
 
 A window shows empty (white, or black on a dark system) for up to a second before its page is there.
