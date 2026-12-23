@@ -76,6 +76,18 @@ The checks above stop before Restart. Do this once per system before the first r
    build that presses Update and Restart. Start the Mac app with `open`: started directly over ssh, its timers may not run.
 4. On Linux, answer the password question with a polkit rule that says yes, then once with one that says no.
 5. Uninstall with PowerShell (`Start-Process -Wait uninstall.exe -ArgumentList /S`). Git Bash turns `/S` into a path.
+   Wait until the app's process is gone first (`Wait-Process` after `Stop-Process`). A silent uninstaller that meets an app
+   that is still closing exits without removing anything and without an error, so check that the program file is gone.
+
+Once this works by hand, make it a script that runs the **release** script itself, so signing and notarizing are tested too:
+
+- Copy the repo to a temp folder, patch name, identifier, `mainBinaryName`, key and address there, and link `node_modules`
+  and `target` back to the original. That saves the install and most of the compiling.
+- Set `beforeBuildCommand` in the copy to call the bundler with `node` directly. A package manager may start an install and
+  change the linked `node_modules`.
+- The script in the page reports with `fetch(..., { mode: 'no-cors' })` to the local server. Add that address to the
+  `connect-src` of the CSP, and on a Mac `NSAllowsLocalNetworking` to `Info.plist`.
+- Remove the links one by one (`unlinkSync`) before the temp folder is deleted recursively.
 
 **Windows: helper processes make the update hang.** Tauri's NSIS installer asks the Restart Manager to close every
 process that has the program open and waits 30 s for ones without a window, such as `<app> --mcp` started by an AI app.
