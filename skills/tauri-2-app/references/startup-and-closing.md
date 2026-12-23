@@ -39,7 +39,7 @@ Lessons from checking it:
 
 Docker is enough to check the real app: an image with `libwebkit2gtk-4.1-dev`, `libasound2-dev` (microphone), `xvfb`, `openbox`, `dbus-x11`, `xdotool`, `wmctrl` and `x11-utils`. `wmctrl -i -c <window>` is the X, `xprop -id <window> WM_STATE` says Normal or Iconic, and `import -window root` takes the picture. Set `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `LIBGL_ALWAYS_SOFTWARE=1`.
 
-A `.deb` lists only WebKit and GTK by itself. Check `ldd` and add the rest to `bundle.linux.deb.depends` (`libasound2` for `cpal`).
+A `.deb` lists only WebKit and GTK by itself. Check `ldd` and add the rest to `bundle.linux.deb.depends` (`libasound2t64` for `cpal`). Never write plain `libasound2`: on Ubuntu 24.04 it is only a virtual name, a clean system may get `liboss4-salsa-asound2` for it, and the app dies at the start with `undefined symbol: snd_pcm_...`. Add the lowest `libc6 (>= ...)` and `libstdc++6 (>= ...)` the build needs too, so an older system refuses the package with a reason. A `.deb` that was installed is not yet tested: open it on a clean container of every system you name (for example Ubuntu 24.04 and Debian 13).
 
 ## macOS: Quit in the Dock, logging out, shutting down
 
