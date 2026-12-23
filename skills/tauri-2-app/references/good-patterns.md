@@ -19,7 +19,7 @@ The code for the standard modules is in [`templates/`](templates/). This file ho
 
 - `.setup()` returns quickly, because the window draws only after it. Model loading, device enumeration and network calls go on a background thread that emits events (`model-ready`, `model-error`), and the frontend shows a loading state until then. Keep the window hidden until its page has loaded, with a time limit, because an empty window looks broken; see [`mcp-and-start-screen.md`](mcp-and-start-screen.md).
 - Clear in-progress state left by the previous run before anything reports ready, and log that you did. A force-quit leaves "running" flags behind.
-- If closing the main window hides it to the tray, handle `RunEvent::Reopen` (a macOS-only variant, so in `platform/`) to show it again from the Dock.
+- If closing the main window hides it to the tray, handle `RunEvent::Reopen` (a macOS-only variant, so in `platform/`) to show it again from the Dock. Hiding has traps on Linux and in full screen on a Mac: see [`startup-and-closing.md`](startup-and-closing.md).
 
 ## Global hotkeys and the clipboard
 

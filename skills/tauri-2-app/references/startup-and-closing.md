@@ -1,8 +1,20 @@
-# Opening with the computer, closing to the taskbar, one instance
+# Opening with the computer, closing to the tray or the taskbar, one instance
 
-Settle the wording first: "minimize to the taskbar" is a minimized window with its button still there; the tray is an icon next to the clock. GNOME shows no tray without an extension.
+Settle the wording first: "minimize to the taskbar" is a minimized window with its button still there; the tray is an icon next to the clock. GNOME shows no tray without an extension. People say "taskbar" for both, so ask which app they know it from: one asked for "minimize in the taskbar", got exactly that, and had meant the icon next to the clock.
 
-## The X minimizes, quitting is separate
+In both, `closing()` below decides. With a tray it hides the window instead of minimizing it.
+
+## The X hides behind the tray icon
+
+- Features `tray-icon` and `linux-ksni`. The second speaks StatusNotifierItem over D-Bus, needs no system package, and hears a left click, which the AppIndicator way does not.
+- Left click opens the window on Windows and Linux (`show_menu_on_left_click(false)`); on a Mac it shows the menu, with a black-and-transparent picture through `icon_templated`. The menu needs "Open" and "Quit", and "Quit" goes through the same `quit()` as everywhere else.
+- **On Linux ask before hiding.** Without a host the window would be gone for good. Read `IsStatusNotifierHostRegistered` of `org.kde.StatusNotifierWatcher` (with `zbus`, off the main thread, 1 s at most) at every close, and minimize when it is false. After an automatic start the host may come later than the app, so ask again after about 3 s before giving up.
+- **On a Mac a full-screen window must leave full screen before it hides**, or a black screen stays. `is_fullscreen()` turns false when the animation *starts*; a window hidden then comes back by itself, and the next Quit only closes that ghost. Call `set_fullscreen(false)` and hide at `NSWindowDidExitFullScreenNotification`, unless the person opened the app again meanwhile.
+- Failing to make the icon is logged, never fatal: closing then minimizes.
+- Windows 11 puts every new icon behind the ^ arrow, and no app can change it. Tell the person, or they think it is missing. `HKCU\Control Panel\NotifyIconSettings` shows whether Windows knows the icon.
+- Name the place in the texts for each system: "next to the clock", "in the menu bar".
+
+## The X minimizes or hides, quitting is separate
 
 - Let the page decide in `onCloseRequested`: ask a Rust command `closing()`. It minimizes the window and returns `false` (the page saves and calls `preventDefault`), or returns `true` when the app is really quitting. A page that failed to load has no listener, so its X still closes the app.
 - A close request while the window is already minimized means quit. It can only come from the taskbar's or the dock's own menu, and without it people cannot get rid of the app there.

@@ -42,7 +42,7 @@ Read the ones the task touches.
 | [`job-progress-and-onboarding.md`](references/job-progress-and-onboarding.md) | Progress for long jobs, first-run flow, global shortcuts |
 | [`agent-sessions.md`](references/agent-sessions.md) | Starting and following Claude Code and T3 Code sessions, one database shared by several programs |
 | [`mcp-and-start-screen.md`](references/mcp-and-start-screen.md) | An MCP server inside the app (`<app> --mcp`), a start screen without an empty window |
-| [`startup-and-closing.md`](references/startup-and-closing.md) | Opening with the computer, closing to the taskbar, one instance |
+| [`startup-and-closing.md`](references/startup-and-closing.md) | Opening with the computer, closing to the tray or the taskbar, one instance |
 | [`reminders.md`](references/reminders.md) | Daily reminders and notifications that react to a click |
 | [`large-data.md`](references/large-data.md) | Staying fast with thousands of files |
 | [`checks-on-three-systems.md`](references/checks-on-three-systems.md) | The same real-app checks on Windows, macOS and Linux |

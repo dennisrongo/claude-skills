@@ -14,12 +14,20 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 - One window can be in front, so run the checks one after the other.
 - `terminate:` from inside a Tauri event hangs. Use `performSelector:withObject:afterDelay:0`.
 - `takeSnapshotWithConfiguration:` gives pictures without the screen-recording permission, of hidden windows too.
-- Notifications need the bundle and a signature (`codesign -s -`), and a permission nobody can press. `requestAuthorization` with the *provisional* option needs no answer and delivers quietly, enough to list them and to hand the click to the delegate. The visible banner stays unverified; say so.
+- Notifications need the bundle and a signature (`codesign --force --deep -s -` after every build; the one the linker makes does not cover the bundle, and the app then only says that notifications are blocked), and a permission nobody can press. `requestAuthorization` with the *provisional* option needs no answer and delivers quietly, enough to list them and to hand the click to the delegate. The visible banner stays unverified; say so.
+- The tray menu: `tray.with_inner_tray_icon(|t| t.ns_status_item())`, send `mouseDown:` to the `TaoTrayTarget` inside its button, and choose with `performActionForItemAtIndex:` and `cancelTracking` from an `NSTimer` in `kCFRunLoopCommonModes`. The click returns only once the menu is closed.
 - Give the test build its own identifier, so it never shares permissions or data with the real app.
+
+## Windows
+
+- The tray icon: post message 6002 with `WM_LBUTTONDOWN` and `WM_LBUTTONUP` as `lParam` to the process's window of class `tray_icon_app`; for the menu the right-button ones, then `WM_KEYDOWN` with the first letter of the choice. End a test copy with `WM_CLOSE` to that window first, or dead icons pile up until the mouse passes over them.
+- Clicking real notifications fails while a person uses the computer or another system panel is open. Look at who is in front before you blame the app.
 
 ## Linux, in a container
 
 - Xvfb, openbox, `dbus-run-session` and a small stand-in for `org.freedesktop.Notifications` **per check**; then the checks can run at the same time. `xdotool` clicks, `xprop WM_STATE` tells minimized from open, `wmctrl -i -c` is the X, `import` takes pictures.
+- For the tray icon the stand-in also owns `org.kde.StatusNotifierWatcher`: it remembers the item, calls `Activate`, and picks from `com.canonical.dbusmenu`. Give it a switch for "no host", to test the other way too.
+- GTK makes a window only when it is first shown. After a start without a window there is none to find, and its page has no size to click in.
 - Without a graphics card the speed is not the speed of a computer with one. Measure there, but do not set limits by it.
 - Start the container with `--cap-add SYS_PTRACE` and `gdb` in it. Without that, a start that hangs leaves no stack trace ("ptrace: Operation not permitted"), and one that comes once in fifty starts may not come again.
 - The first start after a debug build can take from 6 to over 30 seconds on a busy disk (the program is over 500 MB). Wait for the port with a generous limit, and tell "the port never opened" (slow) from "the port answers, the page does not" (a real hang).
