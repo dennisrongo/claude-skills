@@ -39,7 +39,7 @@ Read the ones the task touches.
 | [`multi-display.md`](references/multi-display.md) | A window on a chosen monitor, the same content in two windows |
 | [`screen-capture.md`](references/screen-capture.md) | Screenshots: frozen-screen overlays, picking an area, permissions, an image editor |
 | [`preview-edit.md`](references/preview-edit.md) | An editor that previews when unfocused, selection in a filmstrip |
-| [`ai-cli-assistant.md`](references/ai-cli-assistant.md) | A chat panel that runs the user's own AI CLI on their document |
+| [`ai-cli-assistant.md`](references/ai-cli-assistant.md) | A chat panel that runs the user's own AI CLI on their document, or working with another app through its command |
 | [`job-progress-and-onboarding.md`](references/job-progress-and-onboarding.md) | Progress for long jobs, first-run flow, global shortcuts |
 | [`agent-sessions.md`](references/agent-sessions.md) | Finding, installing, starting and following Claude Code, Codex and T3 Code sessions, one database shared by several programs |
 | [`mcp-and-start-screen.md`](references/mcp-and-start-screen.md) | An MCP server inside the app (`<app> --mcp`), agents using the running app, pasting into another app, a start screen without an empty window |

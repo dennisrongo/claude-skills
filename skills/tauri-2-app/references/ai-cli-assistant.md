@@ -46,3 +46,14 @@ A setting (`assistantEnabled: false` by default) gates the whole feature: the he
 ## Verifying
 
 Run a real short turn with each provider (a cheap model), Stop one mid-reply, and Undo one, in the running app over CDP. CDP's `setSelectionRange` doesn't fire React's `onSelect`; dispatch a `keyup` on the textarea after setting the selection.
+
+## Working with another app through its command
+
+For a tool that is an app of its own with a command next to it (it starts agents, lists them, sends them text):
+
+- Read its source at a release tag, not only its documentation, and write down every command you use with the exact answer. Check that the program found is really that tool: short names are taken by others too.
+- **Look up its own permission default.** A tool can let its agents run everything without asking while your app never passes such an option. If your app can't change that from outside, say so where the person chooses the tool.
+- Names of terminals and windows can end with the tool. Keep an id that stays (pane, session, folder) and look the rest up again before you send.
+- A long text on a command line has a limit (32,767 characters on Windows, quotes count twice). Put a longer one in a file and send its path.
+- "Not running" is an answer, not a failure: a queue waits and says why, running work is not given up.
+- Build against a stand-in that answers like the command, then **try every command once on the real one**. If its maker has a server or headless build, compare its checksum and run it in a container without network. The agent in it can be a script of 50 lines that calls the hooks the tool installed and writes the transcript file, so no account is needed.
