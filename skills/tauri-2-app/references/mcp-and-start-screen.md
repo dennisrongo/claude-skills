@@ -16,6 +16,26 @@ Lets AI apps (Claude Code, Codex, ...) use the app's data. The app is its own se
 - A running AI app keeps the exe in use, so an updater on Windows has to deal with that.
 - Test it with the real app: a script that starts the exe with `--mcp`, speaks JSON-RPC to it and drives the window over CDP at the same time. Cover: off, read only, adding while open, while closed, and into the page being typed in. Run it several times, since the races only show up sometimes. Finish with one real client on made-up data: `claude -p ... --mcp-config <file> --strict-mcp-config`.
 
+## When the running app has to do the work
+
+For an app whose work happens in its page (drawing on a canvas) or that needs its own permissions (screen recording), the `--mcp` program only passes questions on to the running app. Built this way in Shotcraft (`src-tauri/src/agents/`).
+
+- The app listens on `127.0.0.1` with a free port, opened once agents are allowed for the first time. It checks the setting for every question, so switching off works at once. Port and a random password stand in a file in the data folder that only this user can read (`0600`). The app speaks first with a greeting that names itself, and the helper sends the password only after that, so a stranger's program on a reused port learns nothing.
+- If nobody answers, the helper starts the app with `--minimized` and waits. On Windows make the helper's own pipes non-inheritable first (`SetHandleInformation`), or the AI app waits for the end of a pipe that the started app still holds, and use `CREATE_BREAKAWAY_FROM_JOB` with a second try without it. On macOS start the bundle through `open -g -j`, so permissions are asked in the app's name.
+- Give each job for the page an id, a time limit and an answer also when the page fails. Send the change through the same functions as a click, so an open editor shows it live and Ctrl+Z undoes it.
+- Protect what the person did: an agent may not remove or move the person's blur or cover, nor undo a crop, and the picture it gets has them applied. Mark each item with who made it. What agents make counts against a limit of its own, or a busy agent pushes the person's things out of the history.
+- Three choices in Settings: off (default), what is there, and also taking new ones. Tell the person each time an agent takes one, with the agent's name.
+- One check script for all systems, with everything that opens windows, takes the screen or uses the clipboard behind a flag (`--screen`), so the rest can run on a computer in use.
+
+## Pasting into another app
+
+- Order the windows front to back and leave out the app's own. A window that is always on top (`WS_EX_TOPMOST`: a monitor, a widget) comes last: it is in front, but not where the person came from.
+- Bring the window to the front, then before **each** press check that it is still in front and that no modifier key is down. If not, leave the thing on the clipboard and say which keys to press.
+- Text first, picture last, with about 450 ms after each press: the other app reads the clipboard late, and the picture is what should stay there.
+- A terminal can't take a picture. Give it one line with the note and the path of a saved file, without a line break, which would send it off.
+- macOS needs `CGPreflightPostEventAccess` (listed under Accessibility). On Linux there is no way that works on every desktop: hide the button there instead of offering what fails.
+- Over ssh, or with the display asleep, macOS lists only its menu bar, so an empty list there proves nothing.
+
 ## When the app and the server share one SQLite file
 
 - `journal_mode = WAL` and a `busy_timeout` let them read and write together. Switching to WAL is not covered by the timeout: two programs that start at once on a new file get "database is locked". Try the switch again for a few seconds, and keep a test that opens the file from several threads at once.

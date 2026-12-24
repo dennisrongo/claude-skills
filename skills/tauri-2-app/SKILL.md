@@ -42,7 +42,7 @@ Read the ones the task touches.
 | [`ai-cli-assistant.md`](references/ai-cli-assistant.md) | A chat panel that runs the user's own AI CLI on their document |
 | [`job-progress-and-onboarding.md`](references/job-progress-and-onboarding.md) | Progress for long jobs, first-run flow, global shortcuts |
 | [`agent-sessions.md`](references/agent-sessions.md) | Finding, installing, starting and following Claude Code, Codex and T3 Code sessions, one database shared by several programs |
-| [`mcp-and-start-screen.md`](references/mcp-and-start-screen.md) | An MCP server inside the app (`<app> --mcp`), a start screen without an empty window |
+| [`mcp-and-start-screen.md`](references/mcp-and-start-screen.md) | An MCP server inside the app (`<app> --mcp`), agents using the running app, pasting into another app, a start screen without an empty window |
 | [`startup-and-closing.md`](references/startup-and-closing.md) | Opening with the computer, closing to the tray or the taskbar, one instance |
 | [`reminders.md`](references/reminders.md) | Daily reminders and notifications that react to a click |
 | [`large-data.md`](references/large-data.md) | Staying fast with thousands of files |
