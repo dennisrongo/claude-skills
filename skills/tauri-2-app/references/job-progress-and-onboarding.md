@@ -54,6 +54,17 @@ The job hook keeps the progress in a ref as well as in state, so the end of a ru
 - **The guided first run is one card at a time.** Each step is stored once (`guide: { opened, firstJob, exported }`). A pure `nextGuide(setup, state)` decides which card shows, and is unit-tested. The first real action finishes onboarding, even if the user skipped the flow.
 - **Help & setup reopens the flow** by setting `onboarded = false` in the frontend only. Closing the flow saves it as finished again.
 
+### Finding the user's projects and tools
+
+- **Decide once whether to show the guide,** when the first data is there, and keep that in state. A guide shown "while the list is empty" ends in the middle as soon as another program adds the first item.
+- **Look where the coding agents already wrote it down:** the keys of `projects` in `~/.claude.json` and `[projects.'…']` in `~/.codex/config.toml`, then folders with the usual names (`GitHub`, `code`, `projects`, …) below home and Documents. Take only the folder names from those files. Leave out network paths (they can wait a minute and ask for a password), temporary and hidden folders, Downloads, worktrees, and a home folder that is itself a repo.
+- **One thread for each folder and one deadline for all,** in a helper process that can be ended. A sleeping drive then only loses its own folders.
+- **Tick little.** On a whole computer, tick only what an agent worked in and what has recent commits. Everything else stays in the list, unticked.
+- **Try the search on a real computer, read only, before calling it done.** Made-up folders missed two things: far too many ticked entries, and paths in lower case. `canonicalize` gives the right letter case on Windows but follows junctions, so correct each part from its parent's `read_dir`.
+- **A tool that is installed but does not answer is a third state.** `--version` can run into its time limit on a busy computer. If the page ignores that error, the card says "Looking…" forever. Say that it does not answer, ask again every few seconds, and don't change the user's default tool meanwhile.
+- **Installing happens in the maker's own installer in a terminal,** and the card looks again every few seconds and when the window gets the focus. Check it with a stand-in for the terminal, never with the real installer.
+- **Let the helper that opens the app for checks skip the guide** when the data folder is new, so the other checks don't change.
+
 ## Save a choice when the user makes it
 
 Write the user's picks (a provider, a model, a default target) to settings in their own command (`choose_provider`), called from the picker. Never save them as a side effect of a job. A job may run with an override, such as an "offline" toggle, and that override would then silently replace the user's choice. Jobs take the choice as an argument and leave settings alone.
