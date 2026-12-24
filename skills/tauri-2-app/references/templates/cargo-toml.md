@@ -8,7 +8,7 @@ name = "{{app_name}}"
 version = "0.1.0"
 description = "{{description}}"
 authors = ["{{author}}"]
-license = "MIT"
+license = "{{license}}"
 edition = "2021"
 default-run = "{{app_name}}"
 

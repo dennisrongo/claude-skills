@@ -96,6 +96,7 @@ Vanilla TypeScript (no React)? Drop the `react()` plugin and the `esbuild.jsx` l
 {
   "name": "{{app-name}}",
   "private": true,
+  "license": "{{npm-license}}",
   "version": "0.1.0",
   "type": "module",
   "scripts": {

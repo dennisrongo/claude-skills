@@ -77,6 +77,7 @@ Ask in one batch, skipping what the user already gave.
 For `scaffold-app`:
 
 - **App name**: kebab-case for the directory, Title Case for `productName`, snake_case for the crate. For an app that will be sold, look the name up first: a web search with the kind of app beside it, `<name>.com` and `<name>.app`, GitHub and the app stores. A name in use by the same kind of app goes back to the user with free alternatives, because a later rename touches the identifier, the data folder and the update address. Such a search is no trademark check; say so.
+- **License**: an app that will be sold is proprietary from its first commit: `LicenseRef-Proprietary` in `Cargo.toml`, `UNLICENSED` in `package.json`, and a `LICENSE.txt` that forbids reverse engineering, copying and reselling, except for rights the law gives and the open-source parts. The app shows it under About. Use MIT or another free license only when the user says the app is open source. If it isn't clear, ask.
 - **Bundle identifier**, reverse-DNS. It comes from the user, because the OS keys permissions, keychain entries, settings and the update channel on it, and it can't change after release. First look for the namespace they already ship under, in their memory or CLAUDE.md and in the `identifier` of sibling apps, and offer `<that prefix>.<app-name>`. Don't build one from the person's name.
 - **Frontend**: React + Tailwind, React, vanilla TypeScript, or none.
 - **Plugins**: `opener`, `dialog`, `fs` and `single-instance` are on by default; `notification`, `global-shortcut`, `process` and `updater` are off.
@@ -146,6 +147,7 @@ And check what a grep can't. An item that needs the running app is `not run` whe
 
 - [ ] `main.rs` starts with the `windows_subsystem` attribute, and `embed_plist` is gated to macOS.
 - [ ] `lib.rs` registers `tauri_plugin_single_instance` first.
+- [ ] No free license in `Cargo.toml`, `package.json`, the README or a `LICENSE` file, unless the user chose one.
 - [ ] `identifier` is the user's, not a `com.example.*` placeholder.
 - [ ] No updater `pubkey` unless the user supplied it.
 - [ ] If the updater is wired, the tracked config has `endpoints: []` and no `createUpdaterArtifacts`, `tauri build --debug` works without `TAURI_SIGNING_PRIVATE_KEY`, and the local signed-artifact check ran, including the tampered byte.
