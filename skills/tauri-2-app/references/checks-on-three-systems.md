@@ -17,6 +17,8 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 - Notifications need the bundle and a signature (`codesign --force --deep -s -` after every build; the one the linker makes does not cover the bundle, and the app then only says that notifications are blocked), and a permission nobody can press. `requestAuthorization` with the *provisional* option needs no answer and delivers quietly, enough to list them and to hand the click to the delegate. The visible banner stays unverified; say so.
 - The tray menu: `tray.with_inner_tray_icon(|t| t.ns_status_item())`, send `mouseDown:` to the `TaoTrayTarget` inside its button, and choose with `performActionForItemAtIndex:` and `cancelTracking` from an `NSTimer` in `kCFRunLoopCommonModes`. The click returns only once the menu is closed.
 - Give the test build its own identifier, so it never shares permissions or data with the real app.
+- Asking for the Dock click (`applicationShouldHandleReopen:hasVisibleWindows:`) from inside a Tauri callback also hangs. Put it on `NSOperationQueue.mainQueue`.
+- The snapshot is as high as the window with its title bar, the page is not, so pictures end in an empty strip. Compare `innerHeight` plus the title bar with the window's height before you call it a layout fault.
 
 ## Windows
 
@@ -33,8 +35,16 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 - The first start after a debug build can take from 6 to over 30 seconds on a busy disk (the program is over 500 MB). Wait for the port with a generous limit, and tell "the port never opened" (slow) from "the port answers, the page does not" (a real hang).
 - This does not cover GNOME, KDE or Wayland.
 
+## Code of the checks that breaks on the other systems
+
+- CDP takes several statements, a socket that wraps the code in `(async () => (code))()` takes one expression. A syntax error there is never answered and looks like a hung app. Parse it first with `new Function`.
+- An app that asks the login shell for `PATH` finds the real programs before a stand-in put first on `PATH`. Set `SHELL` to a small script that runs `sh -c "$2"`.
+- Node 23 on a Mac refuses `rmSync` on a link to a folder. Use `unlinkSync`.
+- `*.sh text eol=lf` in `.gitattributes`, or a script checked out on Windows fails in the container.
+
 ## What only running it there showed
 
+- **macOS changes what people type.** WKWebView text fields turn `"` into curly quotes and `--` into a long dash, which breaks commands and flags. Before the first window, `registerDefaults:` on `NSUserDefaults` with `WebAutomaticQuoteSubstitutionEnabled` and `WebAutomaticDashSubstitutionEnabled` set to false. Keep a text with both in the checks.
 - Quit in the Dock and logging out skip your closing code on macOS (see startup-and-closing.md).
 - After the last window closes, WebKit may still draw a frame and crash the app on quitting. On macOS, once the window is gone and all is saved, clean up and end the process in `RunEvent::ExitRequested { code: None, .. }`.
 - A Linux desktop does not take a notification away when the app ends. Keep the handle and close it, with a time limit.
