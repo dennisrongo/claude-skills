@@ -69,7 +69,9 @@ The checks above stop before Restart. Do this once per system before the first r
 
 1. Build 1.0.0 and 1.0.1 with `tauri build --debug --bundles nsis|app|deb --config <file>`, where the file sets another
    `productName`, `identifier`, **`mainBinaryName`**, a throwaway `pubkey` and an `http://127.0.0.1` endpoint. The user's
-   own copy is never touched. Build the page of each version into its own `frontendDist`.
+   own copy is never touched. Build the page of each version into its own `frontendDist`. A `--debug` build opens a console
+   window beside the app unless `windows_subsystem = "windows"` is set for it too. With another `mainBinaryName` and a shared
+   `target`, `target/debug/<app>.exe` is gone afterwards, so build it again before a check that starts it.
 2. Install 1.0.0, write something, update, and check: the old process ended, one new process, the version of the
    file on disk, the words, the "updated" message, the window in front.
 3. On macOS and Linux nothing can press the page's buttons easily. Put a small script into the 1.0.0 page of the test
@@ -78,6 +80,8 @@ The checks above stop before Restart. Do this once per system before the first r
 5. Uninstall with PowerShell (`Start-Process -Wait uninstall.exe -ArgumentList /S`). Git Bash turns `/S` into a path.
    Wait until the app's process is gone first (`Wait-Process` after `Stop-Process`). A silent uninstaller that meets an app
    that is still closing exits without removing anything and without an error, so check that the program file is gone.
+   Two things stay behind: the downloaded installer in `%TEMP%\<Name>-<version>-updater-*`, and `HKCU\Software\<publisher>`.
+   Remove only those of the test name.
 
 Once this works by hand, make it a script that runs the **release** script itself, so signing and notarizing are tested too:
 
