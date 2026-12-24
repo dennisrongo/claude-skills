@@ -47,6 +47,7 @@ Read the ones the task touches.
 | [`reminders.md`](references/reminders.md) | Daily reminders and notifications that react to a click |
 | [`large-data.md`](references/large-data.md) | Staying fast with thousands of files |
 | [`git-history.md`](references/git-history.md) | Commits of several repos, the branch of each, and what a commit changed |
+| [`github-in-the-app.md`](references/github-in-the-app.md) | Sign-in through `gh`, reviewing and merging pull requests safely, pushing branches, a contributor's code in its own folder |
 | [`checks-on-three-systems.md`](references/checks-on-three-systems.md) | The same real-app checks on Windows, macOS and Linux |
 | [`store-release.md`](references/store-release.md) | Publishing, store packages, and linking a C++ library such as ONNX Runtime |
 | [`templates/`](references/templates/) | File templates, the source of truth for generated code |

@@ -169,6 +169,7 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
 - **Native dialogs** (folder and file pickers) are Win32 windows CDP can't reach. Start the command from CDP without awaiting it, then fill and click the dialog with user32 calls from PowerShell. See [`user-documents.md`](user-documents.md#driving-the-native-folder-dialog-in-an-e2e-run-windows).
 - Back up the app-data settings first and restore them afterwards. First-run flags set while
   testing would otherwise hide onboarding from the user.
+- **A speed check on a busy computer proves nothing by itself.** When other programs use most of the processor, run the old and the new build in turns, three times each, and compare the two. Give each build the data-folder variable that it knows: after a rename the old build ignores the new variable and opens the real data.
 
 ## Driving the bundled app on macOS (over ssh)
 
