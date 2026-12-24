@@ -48,6 +48,7 @@ Read the ones the task touches.
 | [`large-data.md`](references/large-data.md) | Staying fast with thousands of files |
 | [`git-history.md`](references/git-history.md) | Commits of several repos, the branch of each, and what a commit changed |
 | [`github-in-the-app.md`](references/github-in-the-app.md) | Sign-in through `gh`, reviewing and merging pull requests safely, pushing branches, a contributor's code in its own folder |
+| [`removing-folders.md`](references/removing-folders.md) | Links and folders outside the app's own data: junctions, the Recycle Bin that can delete for good, updating in place, doing only what was shown |
 | [`checks-on-three-systems.md`](references/checks-on-three-systems.md) | The same real-app checks on Windows, macOS and Linux |
 | [`store-release.md`](references/store-release.md) | Publishing, store packages, and linking a C++ library such as ONNX Runtime |
 | [`templates/`](references/templates/) | File templates, the source of truth for generated code |
