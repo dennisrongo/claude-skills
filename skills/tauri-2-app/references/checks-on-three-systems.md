@@ -33,11 +33,13 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 - Without a graphics card the speed is not the speed of a computer with one. Measure there, but do not set limits by it.
 - Start the container with `--cap-add SYS_PTRACE` and `gdb` in it. Without that, a start that hangs leaves no stack trace ("ptrace: Operation not permitted"), and one that comes once in fifty starts may not come again.
 - The first start after a debug build can take from 6 to over 30 seconds on a busy disk (the program is over 500 MB). Wait for the port with a generous limit, and tell "the port never opened" (slow) from "the port answers, the page does not" (a real hang).
+- From Git Bash, put `MSYS_NO_PATHCONV=1` before `docker exec` with `/tmp/...` arguments, or they arrive as Windows paths.
+- Run the checks without `WEBKIT_DISABLE_COMPOSITING_MODE=1`, as most people do, and one of them with it: both ways are out there.
 - This does not cover GNOME, KDE or Wayland.
 
 ## Code of the checks that breaks on the other systems
 
-- CDP takes several statements, a socket that wraps the code in `(async () => (code))()` takes one expression. A syntax error there is never answered and looks like a hung app. Parse it first with `new Function`.
+- CDP takes several statements, a socket that wraps the code in `(async () => (code))()` takes one expression. A syntax error there is never answered and looks like a hung app. Parse it first with `new Function`, and give every request a time limit: a page that died does not answer either.
 - An app that asks the login shell for `PATH` finds the real programs before a stand-in put first on `PATH`. Set `SHELL` to a small script that runs `sh -c "$2"`.
 - Node 23 on a Mac refuses `rmSync` on a link to a folder. Use `unlinkSync`.
 - `*.sh text eol=lf` in `.gitattributes`, or a script checked out on Windows fails in the container.
@@ -45,6 +47,9 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 ## What only running it there showed
 
 - **macOS changes what people type.** WKWebView text fields turn `"` into curly quotes and `--` into a long dash, which breaks commands and flags. Before the first window, `registerDefaults:` on `NSUserDefaults` with `WebAutomaticQuoteSubstitutionEnabled` and `WebAutomaticDashSubstitutionEnabled` set to false. Keep a text with both in the checks.
+- **Linux tells a file watcher about reading too.** With `notify`, an app that reads a repo after each change then hears itself and never stops (a rescan every two seconds, unseen, only the processor use showed it). Drop events where `kind.is_access()`, and test that reading a watched file tells nothing.
+- **`document.startViewTransition` ends the page on Linux** when WebKitGTK runs with `WEBKIT_DISABLE_COMPOSITING_MODE=1` or `WEBKIT_DISABLE_DMABUF_RENDERER=1`, the usual workarounds for NVIDIA. The window stays and is frozen. Change without the transition there.
+- A `<select>` with the app's own border still gets the system's height and color: too low on a Mac, too high and grey on Linux. Use `appearance: none` and draw the arrow.
 - Quit in the Dock and logging out skip your closing code on macOS (see startup-and-closing.md).
 - After the last window closes, WebKit may still draw a frame and crash the app on quitting. On macOS, once the window is gone and all is saved, clean up and end the process in `RunEvent::ExitRequested { code: None, .. }`.
 - A Linux desktop does not take a notification away when the app ends. Keep the handle and close it, with a time limit.
