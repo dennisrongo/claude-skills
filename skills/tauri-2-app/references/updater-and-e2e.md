@@ -115,9 +115,14 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
   then serves the Chrome DevTools Protocol on `[::1]` or on `127.0.0.1` (both have been seen;
   try both): `http://[::1]:9333/json`. If `netstat` shows the port LISTENING under a PID that
   no longer exists (a ghost socket from a killed run), use another port rather than fighting it.
+- **Take a free port, never just a fixed one.** With the port taken, the app starts without debugging and the script connects to whatever
+  listens there, such as the browser of another tool, and clicks in its page. Try to listen on the port on `127.0.0.1` and `::1` first,
+  and go one up while it is taken.
 - The page can be reached a moment before Tauri has put its bridge into it. A first call then fails now and then with
   "Cannot read properties of undefined (reading 'invoke')". After connecting, wait until `window.__TAURI_INTERNALS__?.invoke`
   exists, once, in the shared helper.
+- **Dates in tests use the local day**, like the app. `new Date().toISOString().slice(0, 10)` is the UTC day, so west of Greenwich the
+  test fails every evening and passes again in the morning.
 - **Wait for the window, not for the data, before the next click.** A check that asks the backend passes before the list is drawn
   again, so `querySelector('.row button').click()` hits the row that was just removed. Click by a label that names the item
   (`Mark as done: <text>`), or wait until its text is on the page.
