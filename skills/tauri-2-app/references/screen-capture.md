@@ -46,6 +46,11 @@ Sound, a flash, the picture flying to the corner of its screen, and a small card
 - Reading the full 4K picture for that copy, and averaging it in JavaScript, took about 90 ms on every open; drawing it reduced takes 17 ms and no pixel differs by more than 2 levels of 255. If the size doesn't divide evenly, fill the last row and column completely, or the original shows through a cover there.
 - Keep the original file and save the edit as data beside it, so covers can be moved later.
 - Colors picked from the picture are computed after the covers are applied, or a hidden part shows up in the background. Limit the second hue of a gradient to about 70° from the first; opposite hues mix to grey in the middle.
+- Keep arrows, text and shapes as data in pixels of the original, and let their sizes grow with `sqrt(width * height)`, so they look the same on a small area and on 4K. Pick them by geometry in one place, not with a DOM element per mark. With a tool in hand only the selected item can be moved, or nothing can be drawn on top of something else.
+- A light or dark halo around each mark keeps it readable on a background of its own colour. A highlighter is two layers: multiply for light backgrounds, a faint normal one for dark ones.
+- Type in a `textarea` styled like the finished text, and leave that text out of the canvas meanwhile. Wait for `document.fonts.load(font, text)` before drawing text anywhere, or the export uses a stand-in font.
+- Send the edit in the body of the save, with its length in front. One long pen stroke is about 14 KB, and headers have a limit.
+- Edits saved after a short pause are lost when the app ends at once. Let Quit ask the page to finish typing and save, end from there, and end after 5 s without an answer. Run saves one after another, and let "nothing to save" return the save that is still running. The Mac's own Quit entry skips all of this; replace it in the app menu.
 - After a click, focus stays on the toolbar button, so Enter presses it again instead of applying the crop. Move focus off it when the user starts on the canvas, and let Enter apply unless focus is inside the floating controls.
 - Say in the interface or README that blur and pixelation can sometimes be reversed, and offer a solid cover.
 
@@ -65,4 +70,7 @@ Sound, a flash, the picture flying to the corner of its screen, and a small card
 - Look at which window is in front before sending keys, and stop if it isn't yours. A firewall or sign-in question can open at any moment, and answering it is the user's decision.
 - A debug-only environment variable for the data folder keeps checks out of the user's library.
 - `cargo test` and `cargo clippy` replace `target/debug/<app>.exe` with a build that expects the dev server. Check with a copy of what `tauri build --debug --no-bundle` made.
+- Drive the editor with `Input.dispatchMouseEvent`, `dispatchKeyEvent` and `insertText` over CDP: real events in the page, while the user's mouse and keyboard stay untouched, also with the window hidden. To see what a copy button would send, replace `window.fetch` for that command; `__TAURI_INTERNALS__.invoke` can't be replaced.
+- To press a tray menu entry without the mouse on Windows, post `WM_COMMAND` with the entry's number to the app's window of class `tray_icon_app`. Numbers start at 1000, separators count.
+- The web view's storage (`localStorage`) is shared with the installed app even when the data folder is not. Remove what a check left there, and wait some seconds before ending the app, or the removal isn't written.
 - Checks overwrite the clipboard. Save what was on it, and put it back only if it still holds your test picture.

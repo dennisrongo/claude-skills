@@ -76,7 +76,7 @@ Ask in one batch, skipping what the user already gave.
 
 For `scaffold-app`:
 
-- **App name**: kebab-case for the directory, Title Case for `productName`, snake_case for the crate.
+- **App name**: kebab-case for the directory, Title Case for `productName`, snake_case for the crate. For an app that will be sold, look the name up first: a web search with the kind of app beside it, `<name>.com` and `<name>.app`, GitHub and the app stores. A name in use by the same kind of app goes back to the user with free alternatives, because a later rename touches the identifier, the data folder and the update address. Such a search is no trademark check; say so.
 - **Bundle identifier**, reverse-DNS. It comes from the user, because the OS keys permissions, keychain entries, settings and the update channel on it, and it can't change after release. First look for the namespace they already ship under, in their memory or CLAUDE.md and in the `identifier` of sibling apps, and offer `<that prefix>.<app-name>`. Don't build one from the person's name.
 - **Frontend**: React + Tailwind, React, vanilla TypeScript, or none.
 - **Plugins**: `opener`, `dialog`, `fs` and `single-instance` are on by default; `notification`, `global-shortcut`, `process` and `updater` are off.
