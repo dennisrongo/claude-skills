@@ -141,6 +141,13 @@ WebView2 keeps running `requestAnimationFrame` and CSS animations in a window hi
 - Unit test: after load, and after the stop event, no frame is pending. Browser test: open every screen and expect no `document.getAnimations()` entry whose `effect.getTiming().iterations` is `Infinity`.
 - Check the real app: sum the CPU time of its whole process tree (app, browser, GPU, renderers) over about 8 seconds with every window hidden or minimized. It should be close to 0. The app process alone always looks idle, because the work happens in the `msedgewebview2.exe` children.
 
+## A test copy that takes over the app's links
+
+`app.deep_link().register_all()` in debug builds writes `HKCU\Software\Classes\<scheme>` on Windows. That entry beats the installed app's own (in HKLM for a per-machine install), also when the test copy has another identifier. Once the test build is deleted, `<scheme>://` links and everything that uses them open nothing.
+
+- After running a debug copy, check `reg query HKCR\<scheme>\shell\open\command`. If it names the test build, delete the HKCU key and check again.
+- In a new app, call `register_all()` only when the build has the app's real identifier.
+
 ## Judging an interactive Rust path from a dev build
 
 `tauri dev` can be several times slower than release for image and pixel work: about 700 ms per slider render against 100–120 ms in one photo editor. Measure latency in a release build (`npm run tauri build -- --no-bundle`, launched with the CDP port) before redesigning a feature for speed.
