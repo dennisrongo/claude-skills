@@ -22,6 +22,22 @@ For an app that takes screenshots with `xcap` (Windows, macOS, X11) and the desk
 - **Wayland**: the app can't grab the screen or receive global hotkeys. Use the portal's screenshot dialog, accept `<app> --capture region` through the single-instance plugin, and show that command in Settings for a shortcut in the desktop's own settings.
 - **Linux**: clipboard contents belong to the process that set them. Keep one `arboard::Clipboard` alive in the app state.
 
+## Showing that a screenshot was taken
+
+Sound, a flash, the picture flying to the corner of its screen, and a small card there that opens it. Seen working on Windows and X11.
+
+- Let the flight run in the overlay window that is already on that screen (`transparent(true)`, and `macOSPrivateApi` on macOS, which rules out the Mac App Store). After an area was picked it starts on the next frame. After a hotkey, show the same window empty, without focus and with `set_ignore_cursor_events(true)`.
+- Give the card a small window of its own, `focusable(false)`, placed with the monitor's `work_area()`. Then nothing covers the screen once the picture has landed. Show it when both the flight has landed and its page has drawn, with a time limit of about 2 s for a page that is asleep, and hide the overlay about 70 ms later so there is no gap.
+- On Windows show such a window with `ShowWindow(SW_SHOWNOACTIVATE)`, remember `GetForegroundWindow` before the overlay opens, and give the keyboard back after an area was picked.
+- Windows fades a window out when it is hidden, so the last card can be in the next picture. Set `DWMWA_TRANSITIONS_FORCEDISABLED` on the overlays and the card, and hide them before the capture.
+- `emit_to(label, …)` isn't enough: `listen(name, handler)` in the page without a target also hears events meant for other windows, so every screen plays the animation. Pass `{ target: getCurrentWebviewWindow().label }`.
+- Play the sound when the picture is on the clipboard, not at the hotkey. `PlaySoundW` with `SND_MEMORY | SND_ASYNC` on Windows, `NSSound` on macOS, `pw-play`, `paplay` or `aplay` on Linux. No audio crate is needed.
+- X11 without a compositor shows see-through windows black (`gdk::Screen::is_composited`). Skip the flight there and give the card a plain background.
+- A message to a page that is still loading is lost, for example at a hotkey right after signing in, and the card then stays as an unseen window that catches clicks. Let the card page ask at its start what it missed, and skip the flight when the overlay doesn't exist yet.
+- On Linux `set_focusable(false)` for the flight stays on the window. Set it back to true before the next area capture, or Enter does nothing there.
+- WebKit gives a hidden window no animation frames. Wait for `img.decode()`, not for `requestAnimationFrame`, before telling Rust that the card has drawn.
+- WebKitGTK without graphics acceleration needs 1 to 2 s for its very first drawing, once per window. Showing the window earlier, empty, doesn't help. Measure from the second capture on, and say so.
+
 ## The editor
 
 - Draw the preview and the export with the same canvas code, at different scales. WebKit has no `ctx.filter`, so blur the pixels yourself (three box blurs are close to a Gaussian).
@@ -40,5 +56,12 @@ For an app that takes screenshots with `xcap` (Windows, macOS, X11) and the desk
 - Open the test picture by its id, never as the first in the list. A new capture by the user moves it, and the check then edits theirs.
 - Check the first seconds too: press the hotkey when the first overlay page exists, and count the pages afterwards. There must be one per monitor.
 - Close every overlay at the end of a check, also after a failure. One left open looks like a frozen computer, and what the user then picks lands in the history and on the clipboard.
-- `document.visibilityState` stays `"visible"` in a hidden WebView2 window. Ask Rust whether a window is shown.
+- `document.visibilityState` stays `"visible"` in a hidden WebView2 window. `document.hasFocus()` can be true there as well. Ask `getCurrentWindow().isVisible()`.
+- Look at the processor load before believing a time. Another program's build made a start look like a 6 s bug in the app.
+- Don't tap Alt to be allowed to bring a test window to the front: with a title bar it opens the system menu and the script hangs. `0xE8` does the same without that.
+- With picom, a test background has to be set with `hsetroot`, or the film shows black.
+- Filming the screen: `PIL.ImageGrab.grab(include_layered_windows=True)`, or see-through windows are missing from the frames.
+- Look at which window is in front before sending keys, and stop if it isn't yours. A firewall or sign-in question can open at any moment, and answering it is the user's decision.
+- A debug-only environment variable for the data folder keeps checks out of the user's library.
+- `cargo test` and `cargo clippy` replace `target/debug/<app>.exe` with a build that expects the dev server. Check with a copy of what `tauri build --debug --no-bundle` made.
 - Checks overwrite the clipboard. Save what was on it, and put it back only if it still holds your test picture.
