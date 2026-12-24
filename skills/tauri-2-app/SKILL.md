@@ -31,7 +31,7 @@ Read the ones the task touches.
 | File | Covers |
 |------|--------|
 | [`folder-layout.md`](references/folder-layout.md) | The tree, dependency rules, `.gitignore` |
-| [`good-patterns.md`](references/good-patterns.md) | Backend conventions, log file, clipboard, context menus, rename in place, overlay windows, frontend state |
+| [`good-patterns.md`](references/good-patterns.md) | Backend conventions, the About page, log file, clipboard, context menus, rename in place, overlay windows, frontend state |
 | [`anti-patterns.md`](references/anti-patterns.md) | Pitfalls with their symptom and fix |
 | [`theming.md`](references/theming.md) | Tailwind v4 tokens, light and dark, fonts, transparent overlays |
 | [`updater-and-e2e.md`](references/updater-and-e2e.md) | Updater, release manifests, a new version on top of real data, driving the app over CDP or macOS accessibility |

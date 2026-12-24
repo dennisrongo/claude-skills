@@ -30,6 +30,15 @@ The code for the standard modules is in [`templates/`](templates/). This file ho
 
 `alwaysOnTop` plus `visibleOnAllWorkspaces` only gives `NSFloatingWindowLevel`. For teleprompters, waveforms and floating toolbars, work in `platform/macos.rs` on the main thread (`window.run_on_main_thread`): cast `window.ns_window()` to `objc2_app_kit::NSWindow`, add `CanJoinAllSpaces | FullScreenAuxiliary | Stationary` to its collection behavior and call `setLevel(NSStatusWindowLevel)`. Re-apply after every `show()`. Pin `objc2-app-kit` to the version already in `Cargo.lock` with `default-features = false, features = ["std", "NSResponder", "NSWindow"]`, because the defaults compile all of AppKit.
 
+## The About page
+
+- Reach it from the header and the tray menu.
+- Show the icon, name, one line on what the app does and the copyright; version, build, system and webview version, each with a copy button, plus one button that copies them all for a bug report. Leave the data folder out of that text, because its path holds the user's name.
+- `build.rs` passes the commit (with `+changes` when the tree is dirty) and the date through `cargo:rustc-env`. Build from a clean commit before a release, or users see `+changes`.
+- Say plainly where the data is and whether anything is sent, with a button that opens the folder.
+- Generate the license list from `cargo metadata` and `package-lock.json` with a script, check the JSON in, and load the dialog with `lazy()`. The page may only open addresses that are in that list; Rust checks it.
+- Copy text through Rust. `navigator.clipboard` is missing where the webview doesn't count the app's pages as secure.
+
 ## A log file users can send
 
 A release build on Windows has no stdout, so without a file there is nothing for a user to send. The terminal layer keeps `EnvFilter::from_default_env()`, so `RUST_LOG=debug` works; a second `fmt` layer writes to a file:
