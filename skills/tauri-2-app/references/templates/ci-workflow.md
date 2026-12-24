@@ -78,6 +78,10 @@ A parallel job for fast feedback when the Rust matrix is slow:
       - run: npx tsc --noEmit
 ```
 
+## Optional: known security holes and licenses
+
+A job on every push and once a week, see [`package-check.md`](../package-check.md).
+
 ## Optional: Tag-triggered release workflow
 
 There is no template, because it depends on where the user distributes. Ask for the target (GitHub Releases, R2, S3 or other) before writing one, then:

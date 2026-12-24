@@ -54,7 +54,7 @@ tokio = { version = "<latest 1.x>", features = ["sync", "rt-multi-thread", "macr
 tracing = "<latest>"
 tracing-subscriber = { version = "<latest>", features = ["env-filter"] }
 
-# Date/time — DO NOT hand-roll
+# Date/time — DO NOT hand-roll. `time` is enough when Rust needs no local time, and Tauri brings it anyway
 chrono = "<latest>"
 
 # Paths
