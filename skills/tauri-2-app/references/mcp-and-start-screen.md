@@ -32,7 +32,9 @@ For an app whose work happens in its page (drawing on a canvas) or that needs it
 - Order the windows front to back and leave out the app's own. A window that is always on top (`WS_EX_TOPMOST`: a monitor, a widget) comes last: it is in front, but not where the person came from.
 - Bring the window to the front, then before **each** press check that it is still in front and that no modifier key is down. If not, leave the thing on the clipboard and say which keys to press.
 - Text first, picture last, with about 450 ms after each press: the other app reads the clipboard late, and the picture is what should stay there.
-- A terminal can't take a picture. Give it one line with the note and the path of a saved file, without a line break, which would send it off.
+- On Windows other programs open the clipboard right after every copy. `msrdc.exe` (Remote Desktop, also behind WSL's Linux windows) held it for 460 ms. `arboard` gives up after 25 ms, and a chat that reads meanwhile pastes an empty text. Try `ClipboardOccupied` again for 2 s in every copy of the app, and before pressing the keys wait 80 ms and then until `OpenClipboard` works.
+- A terminal can't take a picture. Give it one line with the note and the path of a saved file, without a line break, which would send it off. On Windows look at the window class too (`ConsoleWindowClass`), because a console window goes by the name of the program in it, such as Python.
+- In a check, don't tap Alt to be allowed to change the front window: an open menu blocks the next change. Use a key nobody has, like F24. Press the app's button with a real mouse click: after a click by script Windows may refuse to change the front window, which looks like a fault of the app. On a PC at full load the app took 12 to 25 s to start and 1 s to change windows, so look at the load before you look for a fault.
 - macOS needs `CGPreflightPostEventAccess` (listed under Accessibility). On Linux there is no way that works on every desktop: hide the button there instead of offering what fails.
 - Over ssh, or with the display asleep, macOS lists only its menu bar, so an empty list there proves nothing.
 
