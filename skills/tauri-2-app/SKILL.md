@@ -37,6 +37,7 @@ Read the ones the task touches.
 | [`updater-and-e2e.md`](references/updater-and-e2e.md) | Updater, release manifests, a new version on top of real data, driving the app over CDP or macOS accessibility |
 | [`user-documents.md`](references/user-documents.md) | The user's own files as documents in a folder they can move |
 | [`multi-display.md`](references/multi-display.md) | A window on a chosen monitor, the same content in two windows |
+| [`screen-capture.md`](references/screen-capture.md) | Screenshots: frozen-screen overlays, picking an area, permissions, an image editor |
 | [`preview-edit.md`](references/preview-edit.md) | An editor that previews when unfocused, selection in a filmstrip |
 | [`ai-cli-assistant.md`](references/ai-cli-assistant.md) | A chat panel that runs the user's own AI CLI on their document |
 | [`job-progress-and-onboarding.md`](references/job-progress-and-onboarding.md) | Progress for long jobs, first-run flow, global shortcuts |
@@ -52,7 +53,7 @@ Read the ones the task touches.
 
 ## Step 1 — Resolve versions
 
-Look up every version at scaffold time and quote them to the user before writing `Cargo.toml` or `package.json`, so they can object. Versions from memory are stale. Use `npm view <pkg> version`, `cargo search <crate> --limit 1`, or `max_stable_version` from `https://crates.io/api/v1/crates/<crate>`. Check the local `cargo`, `rustc` and `node` versions too. Tauri packages are 2.x, the Rust edition is 2021, and the package manager is npm unless the user prefers another.
+Look up every version at scaffold time and quote them to the user before writing `Cargo.toml` or `package.json`, so they can object. Versions from memory are stale. Use `npm view <pkg> version`, `cargo search <crate> --limit 1`, or `max_stable_version` from `https://crates.io/api/v1/crates/<crate>`. Check the local `cargo`, `rustc` and `node` versions too, on each machine that builds, against the highest `rust-version` among the plugins, and put that number in `Cargo.toml`. Tauri packages are 2.x, the Rust edition is 2021, and the package manager is npm unless the user prefers another.
 
 | Group | Packages |
 |-------|----------|
