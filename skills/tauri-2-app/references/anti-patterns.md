@@ -134,11 +134,11 @@ export function reveal(box: HTMLElement, el: HTMLElement): void {
 
 ## Animation in a hidden window
 
-WebView2 keeps running `requestAnimationFrame` and CSS animations in a window hidden with `window.hide()`, and in a minimized one. One overlay window that was created hidden at startup, with an idle animation, used half a CPU core all day.
+WebView2 keeps running `requestAnimationFrame` and CSS animations in a window hidden with `window.hide()`, and in a minimized one. One overlay window that was created hidden at startup, with an idle animation, used half a CPU core all day. This is Windows only: with the same page in the same app, WKWebView (macOS 27) suspended the hidden page and WebKitGTK (Ubuntu 24.04, X11) gave it no frames, both under 0.01 cores. So measure on Windows; a clean result on a Mac proves nothing.
 
 - Start the frame loop when the content starts (recording, playing) and cancel it when it ends. Draw the resting state once.
 - Don't leave an `infinite` CSS animation on anything that stays on the page while the app is idle.
-- Unit test: after load, and after the stop event, no frame is pending.
+- Unit test: after load, and after the stop event, no frame is pending. Browser test: open every screen and expect no `document.getAnimations()` entry whose `effect.getTiming().iterations` is `Infinity`.
 - Check the real app: sum the CPU time of its whole process tree (app, browser, GPU, renderers) over about 8 seconds with every window hidden or minimized. It should be close to 0. The app process alone always looks idle, because the work happens in the `msedgewebview2.exe` children.
 
 ## Judging an interactive Rust path from a dev build
