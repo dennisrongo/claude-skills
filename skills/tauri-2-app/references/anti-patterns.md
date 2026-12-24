@@ -68,6 +68,9 @@ own, often minimal, PATH as well.
 - Run it in `setup` **before** the log subscriber starts: on Linux the log folder is inside the data folder, so logging would create the new folder first. Log the result once logging is up ("Moved N items from the old data folder").
 - If documents default to `Documents/<Product Name>`, keep `Documents/<Old Name>` as the default while it exists and the new one doesn't. Never move the user's own files without asking.
 - Leave keys that the user can't see alone: crate names, `localStorage` keys, drag MIME types, the updater key file name. Rename what users see and what integrations match on: window titles, tray, `Info.plist` strings, the MCP `serverInfo.name` and the `claude mcp add <name>` line, log file prefix, release folder.
+- The old version can still be open, because single-instance goes by the identifier. With one database file, rename the whole folder. If that fails (Windows moves no folder with an open file in it), use the old folder for this run and try again at the next start. Copying a database that is open can lose what is still in its `-wal` file.
+- Every way into the program needs the same function for the data folder, `--mcp` and other helper modes included. Otherwise an agent that starts first makes an empty new folder.
+- The entry that opens the app with the computer goes by the old name too: remove it, and carry over what the person switched off in Task Manager (`StartupApproved\Run`) or with `Hidden=true` on Linux.
 - macOS resets privacy grants (microphone, accessibility) under a new bundle id. Say so in the release notes.
 - Unit-test the migration with `tempfile`: data moved and not copied, existing new data never replaced, nothing happens without an old folder. Then check it once in the real app with a marker file in the old folder.
 
