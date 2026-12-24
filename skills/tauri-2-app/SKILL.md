@@ -32,7 +32,7 @@ Read the ones the task touches.
 |------|--------|
 | [`folder-layout.md`](references/folder-layout.md) | The tree, dependency rules, `.gitignore` |
 | [`good-patterns.md`](references/good-patterns.md) | Backend conventions, the About page, log file, clipboard, context menus, rename in place, overlay windows, frontend state |
-| [`anti-patterns.md`](references/anti-patterns.md) | Pitfalls with their symptom and fix |
+| [`anti-patterns.md`](references/anti-patterns.md) | Pitfalls with their symptom and fix, such as animations that use CPU all day in a hidden window |
 | [`theming.md`](references/theming.md) | Tailwind v4 tokens, light and dark, fonts, transparent overlays |
 | [`updater-and-e2e.md`](references/updater-and-e2e.md) | Updater, release manifests, a new version on top of real data, driving the app over CDP or macOS accessibility |
 | [`user-documents.md`](references/user-documents.md) | The user's own files as documents in a folder they can move |
