@@ -1,10 +1,30 @@
-# Starting and following Claude Code and T3 Code sessions from an app
+# Starting and following Claude Code, Codex and T3 Code sessions from an app
 
 For an app that hands a task to an agent, shows what it is doing, passes on its question and brings back the result. For a chat that edits one document inside the app, see [`ai-cli-assistant.md`](ai-cli-assistant.md) instead.
 
-Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change often: read `--help` and try one real session before relying on them.
+Facts below were seen with Claude Code 2.1.357, Codex 0.179.0 and T3 Code 0.1.17. They change often: read `--help` and try one real session before relying on them.
 
-## Rules for both
+## What each one can do from outside
+
+| | T3 Code | Claude Code | Codex |
+|---|---|---|---|
+| Way in | `t3 thread …`, its app has to be open | `claude --bg` and hooks | `codex app-server`, JSON lines over stdio |
+| Goes on without your app | yes | yes | no, but the conversation can be resumed |
+| Answer a permission prompt from your app | no | no, only in a terminal | yes |
+| Stop | no | yes | yes |
+| Model and effort | `--provider --model --option effort=…` (`reasoningEffort=…` for Codex) | `--model --effort` | `model` on the thread, `effort` on the turn |
+| List of models | none, use the lists of the other two | `initialize` control request, no model call | `model/list` |
+
+## Finding, installing and settings
+
+- Look in each installer's own folder as well as on the PATH. On Windows the PATH of a running program is from its start, and an installer changes the one in the registry (`HKCU\Environment` and the machine's), so read that too. A program that was just installed then shows up without a restart.
+- Missing: gray it out, and let Install open a terminal with the maker's own command, shown as text before the click. The person sees what runs and can stop it. Look again every few seconds while the settings are open, and when the window gets the focus. Where there is no command for a system, open the download page.
+- Never type a list of models into the app. Ask each program, keep "the agent decides" as the first choice, and leave the option out then.
+- Keep the model and effort with the session. An answer or a retry is a new call, and without them it goes to another model.
+- The answer of `initialize` in Claude Code also holds the account. Never log it.
+- A new agent name in a `CHECK (agent IN (…))` needs the table made again in SQLite, with its indexes and triggers. Test the step from the version before with rows in it.
+
+## Rules for all
 
 - Never pass an option that skips permission prompts. When a prompt appears, show "needs you" and open the agent's own window.
 - Each task gets its own branch and worktree, made by the agent's own program. The app itself never merges, pushes, tags or deletes a branch or worktree. When a branch name is taken, use a second name (`-2`).
@@ -32,10 +52,20 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 - `claude agents --json --all` lists sessions. Ones open in a terminal are in the list too, without an `id`. Use it only for sessions that have been silent for a while; a computer that was switched off sends no last hook.
 - The lookup takes a moment, and a hook can report a step meanwhile. Pass along the session as it was read before the lookup, compare it inside the writing transaction, and drop the answer if anything changed. Otherwise a late "it ended" overwrites a newer step. Test it by reporting a step at several delays after the lookup starts (0 to 500 ms); only one of seven delays showed it.
 
+## Codex
+
+- One `codex app-server` per turn: `initialize`, `initialized`, `thread/start` or `thread/resume`, `turn/start`, then read until `turn/completed`. Close its input to end it. The next turn, or a terminal with `codex resume <id>`, can then have the conversation; two programs writing to one conversation miss what the other did.
+- Requests with an `id` and a `method` come from Codex: `item/commandExecution/requestApproval`, `item/fileChange/requestApproval`, `item/permissions/requestApproval`. Show them with Allow and Don't allow. Answer anything you don't know with an error, or the turn waits for ever.
+- Ask `config/read` first and only set `sandbox` and `approvalPolicy` when the person has none. Without any, use `workspace-write` and `on-request`. On Windows without a `[windows] sandbox` setting it falls back to reading only and asks before every change.
+- **`thread/start` with a sandbox that may write marks the folder as trusted in `~/.codex/config.toml`.** Say so in the docs, and never try it out with the user's own `CODEX_HOME`.
+- It has no worktree option. Make one with `git worktree add -b`, and keep the subfolder when the project is only a part of its repo.
+- When your app opens again, sessions Codex was working on are over. Say that at once, with a field to go on in the same conversation.
+
 ## T3 Code
 
 - `t3 thread start --json --title <t> --worktree <base> --branch <name> <folder> -` with the text on stdin; `thread show --json --messages 4 <id>`; `thread send --json <id> -`; `thread list --json --project <folder>`. The app has to be open. There are no hooks, so ask every few seconds, and only while a thread is working.
 - "No T3 Code project matches": `t3 project add`, then try again. Two tasks started together both try to add it, so only the answer of the second start counts. A folder inside a known project matches that project.
+- **A folder inside `~/.t3/scratch` matches the built-in "No project"**, and the thread then works in a new, empty folder without any error. Run `project add` first for such a folder. Check in `thread show` that `worktreePath` is where you think it is; an answer alone does not show this.
 - "no default model": pass `--provider` and `--model`. Take what the user last used in a thread they started themselves; threads made by agents often use a smaller model.
 - Remember which run's end was already told. Right after an answer is sent, the thread still shows the old, finished run.
 - There is no command that stops a thread. Say that the app lets go of it and that it is stopped in T3 Code.
@@ -50,4 +80,7 @@ Facts below were seen with Claude Code 2.1.357 and T3 Code 0.1.17. Both change o
 - Trust counts per git repo, so a new throwaway repo is refused even inside a trusted one. A plain folder in an ignored place of a trusted repo works for edits in the folder.
 - For Claude Code, `CLAUDE_CONFIG_DIR` gives a separate configuration without touching the user's, but it is not signed in. Never copy credentials into it.
 - For T3 Code, `t3 serve --base-dir <scratch> --port <free port>` is a separate server, and `T3CODE_HOME=<scratch>` in the app's environment points its `t3` calls there. Remove the inherited `T3CODE_*` variables when an agent runs the check. Threads started from the command line count as made by an agent, so that server knows no last used model: give the project a default one.
-- Afterwards remove the test sessions (`claude stop`, `claude rm`), the T3 project, and both sets of worktrees.
+- Codex can be tested for real without an account: `CODEX_HOME=<scratch>` with a `config.toml` whose `model_provider` points at a small local server that streams made-up answers in the format of the Responses API. The real program then runs real commands and asks real permission questions, and you see which model and effort arrive. Its files stay in use a moment after your app has closed, so try again when deleting that folder.
+- To show "not installed" on a computer that has everything, wrap `window.fetch` in the page and change the answer of that one command. `__TAURI_INTERNALS__.invoke` can't be replaced.
+- Check a chosen model where the agent keeps it (Claude Code's transcript has `model` and `effort`, T3 Code's thread has the model that ran), not in what your app sent.
+- Afterwards remove the test sessions (`claude stop`, `claude rm`), the T3 project, and both sets of worktrees. Read a T3 project by its id before removing it: the one a thread names can be the built-in "No project" with the user's own threads.
