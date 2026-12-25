@@ -18,7 +18,7 @@ For an app that takes screenshots with `xcap` (Windows, macOS, X11) and the desk
 
 ## Per system
 
-- **macOS**: without Screen Recording permission the capture succeeds and shows only the wallpaper. Ask `CGPreflightScreenCaptureAccess` first, and tell the user that the app has to be opened again after they allow it.
+- **macOS**: without Screen Recording permission the capture succeeds and shows only the wallpaper. Ask `CGPreflightScreenCaptureAccess` first, and tell the user that the app has to be opened again after they allow it. A button that opens the system settings must call `CGRequestScreenCaptureAccess` once before: until then the app isn't in the list there, and the user has nothing to switch on.
 - **Wayland**: the app can't grab the screen or receive global hotkeys. Use the portal's screenshot dialog, accept `<app> --capture region` through the single-instance plugin, and show that command in Settings for a shortcut in the desktop's own settings.
 - **Linux**: clipboard contents belong to the process that set them. Keep one `arboard::Clipboard` alive in the app state.
 

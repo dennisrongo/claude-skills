@@ -52,6 +52,7 @@ The job hook keeps the progress in a ref as well as in state, so the end of a ru
 - **Settings get a version bump.** The migration counts anyone who already has recent items (or any other sign of past use) as onboarded, so the welcome flow only greets new users. Cover it with a test such as `old_settings_with_recents_count_as_onboarded`.
 - **Keep the setup state `null` until it loads,** and render nothing for the flow until then, so a returning user never sees it flash.
 - **The guided first run is one card at a time.** Each step is stored once (`guide: { opened, firstJob, exported }`). A pure `nextGuide(setup, state)` decides which card shows, and is unit-tested. The first real action finishes onboarding, even if the user skipped the flow.
+- **Teach by doing the real thing.** Shotcraft's first start has the user take a real screenshot with the shortcut and paste it; the step moves on by itself when the picture arrives. Permission first (Mac only), "Start with the computer" last, Skip always there. Hold update windows and editors back until it is over.
 - **Help & setup reopens the flow** by setting `onboarded = false` in the frontend only. Closing the flow saves it as finished again.
 
 ### Finding the user's projects and tools
