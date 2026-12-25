@@ -35,7 +35,31 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 - The first start after a debug build can take from 6 to over 30 seconds on a busy disk (the program is over 500 MB). Wait for the port with a generous limit, and tell "the port never opened" (slow) from "the port answers, the page does not" (a real hang).
 - From Git Bash, put `MSYS_NO_PATHCONV=1` before `docker exec` with `/tmp/...` arguments, or they arrive as Windows paths.
 - Run the checks without `WEBKIT_DISABLE_COMPOSITING_MODE=1`, as most people do, and one of them with it: both ways are out there.
-- This does not cover GNOME, KDE or Wayland.
+- This does not cover GNOME, KDE or Wayland: next part.
+
+## Linux, real KDE without a Linux computer
+
+Worked in a WSL distro of its own (`wsl --import`, removed with `wsl --unregister`). It found many faults openbox had not shown.
+
+- **WSLg first**: it sets `DISPLAY`, `WAYLAND_DISPLAY` and `PULSE_SERVER` to the person's real desktop and speakers. Unset all three in every script.
+- **X11**: `kwin_x11` and `plasmashell` in `Xvnc -geometry 3200x1200 -AcceptSetDesktopSize`, which can have several monitors through `xrandr`. Xvfb has one.
+- **Wayland**: `kwin_wayland --virtual --output-count 2` with `KWIN_COMPOSE=O2 LIBGL_ALWAYS_SOFTWARE=1`, its own `XDG_RUNTIME_DIR` and a **new** D-Bus session at each start (an old one makes it hang), then pipewire, wireplumber, plasmashell. Pictures: `spectacle -b -n -f -o`. Mouse and keys: a small client for `org_kde_kwin_fake_input`, with `KWIN_WAYLAND_NO_PERMISSION_CHECKS=1`. Move in steps: Plasma 6 holds the mouse at the border of two screens, so a click after one jump lands nowhere.
+- **Take Plasma 6 as well as 5.27.** In virtual mode 5.27 crashes when a whole screen is recorded (with any client), 6.3 does not. `debootstrap` of Debian 13 plus a chroot is enough. If KWin 6 says "Configured compositor not supported", its libdrm does not know the bus of the WSL graphics device: put a newer libdrm in `LD_LIBRARY_PATH` (2.4.134 worked, 2.4.124 did not). If it then says `CREATE_DUMB failed: Permission denied`, preload a shim that opens `/dev/dri/card0` for `renderD128`.
+- Before blaming the app for a crash or no picture, run a small independent portal and GStreamer client against the same desktop.
+- **Tray**: read and press the menu through `com.canonical.dbusmenu`. The menu changes with the state, so it also tells whether a click arrived.
+- **The package**: install the `.deb` in a bare `debootstrap` root of every supported system, start `/usr/bin/<app>`, use it, remove it. Only there missing dependencies show.
+- **Sound**: `module-null-sink` with `module-remap-source` on its monitor makes a microphone. WirePlumber does not move a stream back when a device returns.
+
+What it showed, for apps with overlays, capture or a tray:
+
+- KWin and most X11 window managers push a window that is not fullscreen beside the panels, and fullscreen needs a resizable window.
+- WebKitGTK enlarges pages by the text size (text DPI / 96). Windows with a fixed size have to grow with it.
+- KWin's title bars are not in the pixmap of the window. `xcap` leaves them out, and lists the desktop and the panels as windows.
+- Without a compositor a covered window keeps a mark of what lay over it. Redirect it (`composite_redirect_subwindows`) **before** the overlay opens.
+- On Wayland the desktop finds a window's icon by its app id, which is `g_get_prgname()` in GTK. It must equal the name of the `.desktop` file.
+- KDE's portal dialog for screenshots has no areas. Without the dialog it answers silently with a picture of all screens, needs `~/Pictures` to exist, and leaves a copy there to delete.
+- A window that is hidden stays in the shared picture until the desktop sends the next one, and a still screen sends none by itself. Wait for a newer picture, not a fixed time. The fault came only now and then.
+- A shadow needs room in a transparent window: offset plus blur. Otherwise it ends in a hard line, seen only on a white background.
 
 ## Code of the checks that breaks on the other systems
 
