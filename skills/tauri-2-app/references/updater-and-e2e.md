@@ -77,6 +77,8 @@ The checks above stop before Restart. Do this once per system before the first r
 3. On macOS and Linux nothing can press the page's buttons easily. Put a small script into the 1.0.0 page of the test
    build that presses Update and Restart. Start the Mac app with `open`: started directly over ssh, its timers may not run.
 4. On Linux, answer the password question with a polkit rule that says yes, then once with one that says no.
+   The tray menu can be read without a desktop: a small D-Bus service named `org.kde.StatusNotifierWatcher` gets the icon's address,
+   and `com.canonical.dbusmenu` there answers `GetLayout` and takes a click with `Event`.
 5. Uninstall with PowerShell (`Start-Process -Wait uninstall.exe -ArgumentList /S`). Git Bash turns `/S` into a path.
    Wait until the app's process is gone first (`Wait-Process` after `Stop-Process`). A silent uninstaller that meets an app
    that is still closing exits without removing anything and without an error, so check that the program file is gone.
@@ -91,11 +93,61 @@ Once this works by hand, make it a script that runs the **release** script itsel
   change the linked `node_modules`.
 - The script in the page reports with `fetch(..., { mode: 'no-cors' })` to the local server. Add that address to the
   `connect-src` of the CSP, and on a Mac `NSAllowsLocalNetworking` to `Info.plist`.
+- Building the second version empties `bundle/dmg`, so copy the first version's packages aside before it.
+- A Linux user who refuses the password: start the app with a folder at the front of `PATH` that holds a `sudo` and a `pkexec` which only
+  `exit 1`. The app has to stay on the old version, keep running and say why.
 - Remove the links one by one (`unlinkSync`) before the temp folder is deleted recursively.
 
 **Windows: helper processes make the update hang.** Tauri's NSIS installer asks the Restart Manager to close every
 process that has the program open and waits 30 s for ones without a window, such as `<app> --mcp` started by an AI app.
 The update took 50 s instead of 6. End the app's other copies (same full path, other process id) right before `install`.
+
+**Windows: about one update in ten stops, unless the installer waits for the app.** The installer starts while the old app is
+still quitting, and Tauri's script (CLI 2.x, NSIS) trips over that in two ways: the app ends just as the Restart Manager tells
+it to close, which counts as a failure, or Windows still holds the program file and a box says "Error opening file for writing:
+Abort, Retry, Ignore". The user sees an app that doesn't come back. Measured: 8 of 70 failed without this hook, 0 of 60 with it,
+and the file was locked at first in half of the rounds. Opening the file for writing is no proof that it is free, removing it is.
+Save this as `src-tauri/windows/hooks.nsh` and set `bundle.windows.nsis.installerHooks` to `"./windows/hooks.nsh"`:
+
+```nsis
+; Tries to remove the program, ten times a second.
+!macro RemoveProgram tries
+  ${For} $R0 1 ${tries}
+    Delete "$INSTDIR\${MAINBINARYNAME}.exe"
+    ${IfNot} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+      ${ExitFor}
+    ${EndIf}
+    Sleep 100
+  ${Next}
+  ClearErrors
+!macroend
+
+!macro FreeProgram
+  ; An app that updates itself is given time to quit. Otherwise somebody runs the
+  ; installer by hand, and is asked soon whether the app may be closed.
+  ${If} $UpdateMode = 1
+    !insertmacro RemoveProgram 100
+  ${Else}
+    !insertmacro RemoveProgram 5
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+    !insertmacro RemoveProgram 100
+  ${EndIf}
+!macroend
+
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro FreeProgram
+!macroend
+
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro FreeProgram
+!macroend
+```
+
+To try a change of it in seconds, compile the script that the last build left in `target/release/nsis/x64/installer.nsi` with
+`%LOCALAPPDATA%\tauri\NSIS\makensis.exe`. Then start the app, start the installer with `/S /UPDATE`, and stop the app 0 to 0.5 s later,
+some 60 times. Keep no handle on the app in the test (`$app.Dispose()`), it holds the file as well. One good update proves nothing here.
 
 ## What is new
 

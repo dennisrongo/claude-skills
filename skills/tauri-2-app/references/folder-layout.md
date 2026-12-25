@@ -34,7 +34,7 @@ The source of truth for `scaffold-app`.
     ├── build.rs                  # tauri_build + the platform libraries the code uses
     ├── tauri.conf.json           # productName, identifier, bundle, plugins, windows
     ├── tauri.local-no-updater.conf.json  # (optional) local-only overlay disabling updater
-    ├── Info.plist                # macOS bundle id + permission usage descriptions
+    ├── Info.plist                # macOS permission usage descriptions (no id or version)
     ├── entitlements.plist        # macOS hardened-runtime entitlements
     ├── icons/
     │   ├── icon.png              # 1024x1024 source

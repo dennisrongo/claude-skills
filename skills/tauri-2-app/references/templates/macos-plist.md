@@ -9,9 +9,6 @@ Both files live at `src-tauri/Info.plist` and `src-tauri/entitlements.plist` and
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key>
-    <string>{{bundle.identifier}}</string>
-
     <!-- Usage descriptions: REQUIRED for every OS permission the app requests. -->
     <!-- Without these, the permission prompt never shows and the call returns "denied". -->
 
@@ -31,6 +28,9 @@ Both files live at `src-tauri/Info.plist` and `src-tauri/entitlements.plist` and
 </dict>
 </plist>
 ```
+
+Leave out the bundle's id, name and version. Tauri writes them from `tauri.conf.json`, and a copy here wins over that: the app then reports
+its first version to macOS for ever.
 
 Uncomment only the permissions the app uses, and write a string that says why ("X needs the microphone to transcribe voice notes"), because it is shown in System Settings.
 
