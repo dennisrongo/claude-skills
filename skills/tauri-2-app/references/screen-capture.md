@@ -68,6 +68,7 @@ Sound, a flash, the picture flying to the corner of its screen, and a small card
 - With picom, a test background has to be set with `hsetroot`, or the film shows black.
 - Filming the screen: `PIL.ImageGrab.grab(include_layered_windows=True)`, or see-through windows are missing from the frames.
 - Look at which window is in front before sending keys, and stop if it isn't yours. A firewall or sign-in question can open at any moment, and answering it is the user's decision.
+- `CreateForWindow` of Windows.Graphics.Capture answers `0x80070057` on Windows Server 2022 and 2025, also GitHub's, for a window without a taskbar button (`WS_EX_TOOLWINDOW`, or `WS_EX_NOACTIVATE` without `WS_EX_APPWINDOW`), at once and later. Windows 11 build 26300 takes them all. So a test that records its own window gives it `WS_EX_APPWINDOW`, or it passes at home and fails on GitHub.
 - A debug-only environment variable for the data folder keeps checks out of the user's library.
 - `cargo test` and `cargo clippy` replace `target/debug/<app>.exe` with a build that expects the dev server. Check with a copy of what `tauri build --debug --no-bundle` made.
 - Drive the editor with `Input.dispatchMouseEvent`, `dispatchKeyEvent` and `insertText` over CDP: real events in the page, while the user's mouse and keyboard stay untouched, also with the window hidden. To see what a copy button would send, replace `window.fetch` for that command; `__TAURI_INTERNALS__.invoke` can't be replaced.
