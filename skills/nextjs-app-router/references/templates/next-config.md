@@ -27,4 +27,5 @@ export default nextConfig;
 **Notes:**
 
 - Don't rewrite `/api/*` to another host. NextAuth needs `/api/auth/*` in the app, and the session cookie depends on requests being same-origin.
+- When the middleware rewrites page addresses, put redirects of those addresses in the middleware too, before the rewrite. `next start` applies `redirects()` first, but on Netlify the rewrite came first, so the rule never matched and old links answered 404 (seen on Next 16). A local run does not show it: check the redirect on a preview deploy.
 - `output: 'export'` disables the middleware and Route Handlers. `output: 'standalone'` is only for container deployments.
