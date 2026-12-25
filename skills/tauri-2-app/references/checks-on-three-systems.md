@@ -4,7 +4,7 @@ Write a check once against `connect(port)` with `run`, `click`, `key`, `type`, `
 
 ## Reaching the window
 
-- **Windows**: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and CDP.
+- **Windows**: `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<port>` and CDP. `taskkill /t` fails when a web view ended by itself a moment before, so ignore its error, and wait until the port is closed before the next start: a copy that starts while an old web view still runs may never open its window. Reject all waiting requests when the socket closes.
 - **macOS and Linux** have no remote debugging in the webview. Add a module behind `#[cfg(all(debug_assertions, not(windows)))]` that, only when an environment variable names a port, listens on 127.0.0.1 and takes one line of JSON each way: run this script, or do this. An `initialization_script` reports `console.error`, `error`, `unhandledrejection` and CSP refusals before the page runs. Prove that a release build does not contain it (search the binary for its variable name).
 
 ## macOS, over ssh with somebody logged in

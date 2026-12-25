@@ -74,3 +74,11 @@ Sound, a flash, the picture flying to the corner of its screen, and a small card
 - To press a tray menu entry without the mouse on Windows, post `WM_COMMAND` with the entry's number to the app's window of class `tray_icon_app`. Numbers start at 1000, separators count.
 - The web view's storage (`localStorage`) is shared with the installed app even when the data folder is not. Remove what a check left there, and wait some seconds before ending the app, or the removal isn't written.
 - Checks overwrite the clipboard. Save what was on it, and put it back only if it still holds your test picture.
+
+## An image editor that stays fast, and gives memory back (Shotcraft, 2026-12)
+
+- On a large, dense window the graphics card, not JavaScript, limits a canvas editor: 2 ms of page work per step, yet 8 frames a second, because every step drew background, shadow and 4K picture again. Keep **one** layer with all that lies below the moving part. That gave 30 frames on the same busy card. A layer per part was not better, and clipping twice changed the corners.
+- Build that layer only when its inputs were the same twice in a row. A style slider changes them at every step, and then the layer costs more than it saves. A smaller shadow, enlarged, gained nothing.
+- Draw what gets exported on a canvas with `willReadFrequently: true`. Packing a 4K PNG needs its pixels, and off the card it took 340 ms instead of 650. The preview stays on the card.
+- Set `width = height = 0` on every canvas that is done, `close()` bitmaps, and take `src` off a video and call `load()`. Otherwise the memory of the GPU process grows by hundreds of MB while the JS heap looks perfect. Measure the private memory of all processes of the app, after a fixed number of rounds through it.
+- A check of the editor must not press the real Copy: `__TAURI_INTERNALS__.invoke` can't be replaced. Override `HTMLCanvasElement.prototype.toBlob` and hand back `null`, so nothing reaches the clipboard of the person at the computer.

@@ -38,3 +38,9 @@ Measured in an app that keeps one JSON file per entry: 10,000 entries, 29 MB. Fr
 - Remember what was made of each file by path, modified time and size, and read only changed files again. Do not trust files younger than a few seconds: two writes can carry the same time.
 - Let go of all that after a quiet minute, and measure it (`tasklist /FI "PID eq ..."`). 10,000 parsed entries took 180 MB, and AI apps keep their servers running all day.
 - Writing a growing memory file after every batch makes a long sync quadratic. Write it every few seconds and only when it changed.
+
+## In the backend
+
+- Take items off the list under the lock, then delete their files without it. Deleting 500 folders under the lock made every other command wait 230 ms; now it is 7 ms. Put back what could not be deleted, but treat "not found" as deleted.
+- Commands that are not `async` run on the thread that moves the window. Any of them that takes a lock makes the window stand still while someone else holds it.
+- An error boundary at the root: without it one mistake while drawing leaves an empty window until the app is started again.
