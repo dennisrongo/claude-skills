@@ -73,6 +73,34 @@ test('throttle.sh clears a slot whose owner is gone without waiting a poll inter
   assert.deepEqual(fs.readdirSync(dir), []);
 });
 
+const preload = (code) => {
+  const file = `${tmp()}/preload.sh`;
+  fs.writeFileSync(file, `${code}\n`);
+  return { BASH_ENV: file };
+};
+
+test('throttle.sh does not depend on mkdir failing when the slot folder exists', opts, async () => {
+  const log = `${tmp()}/log`;
+  const env = { COORD_DIR: tmp(), COORD_SLOTS: '1', COORD_POLL: '1', ...preload('mkdir() { command mkdir -p "$@"; }') };
+  await Promise.all([throttle(env, [...twoStep, log]), throttle(env, [...twoStep, log])]);
+  assert.equal(fs.readFileSync(log, 'utf8'), 's\ne\ns\ne\n');
+  assert.deepEqual(fs.readdirSync(env.COORD_DIR), []);
+});
+
+test('throttle.sh: a caller slow to clear a dead slot does not remove the lock another caller just took', opts, async () => {
+  const log = `${tmp()}/log`;
+  const dir = tmp();
+  const env = { COORD_DIR: dir, COORD_SLOTS: '1', COORD_POLL: '1' };
+  const dead = spawnSync('bash', ['-c', 'echo $$']).stdout.toString().trim();
+  fs.mkdirSync(`${dir}/slot-1`);
+  fs.writeFileSync(`${dir}/slot-1/owner`, `${dead}\n`);
+  const slow = throttle({ ...env, ...preload('rm() { sleep 1; command rm "$@"; }') }, [...twoStep, log]);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  await Promise.all([slow, throttle(env, [...twoStep, log])]);
+  assert.equal(fs.readFileSync(log, 'utf8'), 's\ne\ns\ne\n');
+  assert.deepEqual(fs.readdirSync(dir), []);
+});
+
 test('throttle.sh frees its slot when it is terminated', opts, () => {
   const dir = tmp();
   const driver = 'bash "$0" sleep 30 & pid=$!; sleep 1; test -f "$COORD_DIR/slot-1/owner" || exit 3; kill -TERM $pid; wait $pid; exit 0';

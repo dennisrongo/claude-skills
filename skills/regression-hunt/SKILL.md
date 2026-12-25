@@ -46,6 +46,8 @@ For each surface, search the whole repo for the name as a word (source, tests, c
 
 Trace shared state separately from imports: who else reads the column, key, flag or event this change writes, and who writes what it reads.
 
+Rows already stored are callers too. When the change adds or tightens a comparison, validation or gate, count the stored values the new code treats differently (case, leading or trailing whitespace, NULL, legacy formats), with an aggregate query and never row contents. A non-zero count is a candidate: `<gate> → <N rows with shape X> → those users are refused`. With no database you may query, list the count under Not traced.
+
 With more than 5 surfaces, or callers in 3 or more layers, spawn one read-only `Explore` sub-agent per surface group, all in one message. Give each its surfaces and the evidence rules, and tell it not to edit or spawn agents. Judge every hit they return yourself. Below that size, trace inline.
 
 ### Phase 3 — Name the candidates
