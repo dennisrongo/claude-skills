@@ -96,6 +96,13 @@ Once this works by hand, make it a script that runs the **release** script itsel
 - Building the second version empties `bundle/dmg`, so copy the first version's packages aside before it.
 - A Linux user who refuses the password: start the app with a folder at the front of `PATH` that holds a `sudo` and a `pkexec` which only
   `exit 1`. The app has to stay on the old version, keep running and say why.
+- To prove that the update replaced the program, compare it with the one from a fresh install of the new version, not with the
+  file in `target`: the bundler writes the package type into the packed copy (`__TAURI_BUNDLE_TYPE_VAR_UNK` becomes `NSS`).
+- An app installed for all users (`installMode: "perMachine"`): repeat the rounds as `currentUser`, then do one as `perMachine`.
+  `tauri bundle --config` packs both from one build. Windows asks for administrator rights three times (install, update,
+  uninstall), so agree on a moment with the user first. The new app must not run with those rights. The uninstaller leaves
+  `HKLM\Software\<publisher>\<Name>`, which takes administrator rights to remove, so remove it together with the uninstall.
+  After No at the update's prompt the plugin (2.9) quits the app anyway, as it ignores the answer (read in its code, not tried).
 - Remove the links one by one (`unlinkSync`) before the temp folder is deleted recursively.
 
 **Windows: helper processes make the update hang.** Tauri's NSIS installer asks the Restart Manager to close every
