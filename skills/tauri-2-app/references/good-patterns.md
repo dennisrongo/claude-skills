@@ -108,3 +108,7 @@ Test over CDP with real input, not synthetic events: `Input.dispatchMouseEvent` 
 - Apply it with `el.setSelectionRange(from, to)` and `document.execCommand("insertText", false, insert)`. That keeps native undo and fires React's `onChange`, while setting `value` through state wipes the undo history. Fall back to state only if `execCommand` returns false.
 - Give the buttons `onMouseDown={e => e.preventDefault()}` so the selection survives the click.
 - Wrap a selection without its edge spaces, unwrap it if it is already wrapped, and with no selection insert a selected placeholder. Follow the parser's rules, such as no inline markup in headings or code blocks.
+
+## Short messages (toasts)
+
+- Bottom centre of the window, not over the top (Dennis, 2026-12-24). On a page with a bar at the bottom they stand 12 px above it and centred over the content, so they never cover its buttons or straddle a side panel. Shotcraft marks such bars with `data-bottom` and measures them (`Notes` in `src/App.tsx`).
