@@ -22,6 +22,8 @@ Some of these are fine in other Next.js projects. They are out here because the 
 | `moment` | Mutable, large and in maintenance mode | `date-fns` |
 | Importing Prisma, its adapter or `bcryptjs` in `auth.config.ts` | The Edge build fails with "module not found in edge runtime" | Keep them in `auth.ts` |
 | A request interceptor in a file Next.js doesn't load | Looks like a guard and never runs | The file name and location in [`templates/middleware.md`](templates/middleware.md) |
+| A page that checks an environment variable or calls `notFound()` before it reads `headers()` or `cookies()` | Next builds it once as a static page, so the answer from the build (often a 404) is served forever. The build output marks it `○` | `export const dynamic = "force-dynamic"` in the layout of the protected area, and check that the build lists its pages as `ƒ` |
+| An outside API with a small daily limit fetched in pages that `revalidatePath` refreshes | Each publish makes the fetches stale, so the limit is gone within a day and the pages lose the data | The cheapest endpoint (YouTube: `playlistItems` of the uploads list, not `search`, which allows 100 a day), or a stored copy |
 | `$queryRaw` with string concatenation | SQL injection | The tagged template form |
 | Long-running work in a Route Handler | Tied to one request | A queue the user chooses |
 | Many custom Tailwind tokens | Design-system debt | Extend only for brand colors, fonts and shared semantic tokens |
