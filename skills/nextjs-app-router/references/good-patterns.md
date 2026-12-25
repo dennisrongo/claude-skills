@@ -37,3 +37,13 @@ Use component state for one component, search params for anything shareable (fil
 - Migrations are committed. CI runs `prisma migrate deploy`.
 - TypeScript is strict with `noUncheckedIndexedAccess` and `forceConsistentCasingInFileNames`. ESLint adds the TypeScript, `react-hooks` and `jsx-a11y` recommended sets, with `no-explicit-any` and `exhaustive-deps` as errors.
 - The pre-commit hook runs Prettier and `eslint --fix` on staged files. CI runs install, migrate, lint, typecheck, test and build against a Postgres service.
+
+## MCP server in a route handler (AI apps that use the site)
+
+- `createMcpHandler(factory, options).fetch(request)` of `@modelcontextprotocol/server` runs in `app/api/mcp/route.ts` (proven on Netlify). It serves clients from before and after the 2026-07-28 protocol. No sessions, no OAuth: a fixed key in `Authorization: Bearer` works in Claude Code, Codex (`http_headers` in `config.toml`) and, per Anthropic's docs, custom connectors in the Claude app.
+- **Wait for the whole answer** (`await response.arrayBuffer()`) before you return, and call `revalidatePath` after that. Older clients get a stream, and the tool would otherwise finish after the route has returned.
+- Set `maxSubscriptions: 0` and `capabilities.tools.listChanged: false`, so no connection stays open on serverless.
+- **Catch errors inside each tool.** The package sends the text of a thrown error to the AI, storage details included.
+- Store only a hash of a key, tie it to the admin password, and register a tool only when the key allows it. Refuse an `Origin` that is not the site or `https://claude.ai`.
+- Give each record a version that a change must name. An AI works from a text it read minutes ago. Keep a person's text before an AI writes over it.
+- Check it with the real client (`@modelcontextprotocol/client`, modes `auto` and `legacy`). `codex app-server` with `mcpServerStatus/list` shows the tools without using a model.
