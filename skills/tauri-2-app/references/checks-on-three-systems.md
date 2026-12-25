@@ -61,6 +61,22 @@ What it showed, for apps with overlays, capture or a tray:
 - A window that is hidden stays in the shared picture until the desktop sends the next one, and a still screen sends none by itself. Wait for a newer picture, not a fixed time. The fault came only now and then.
 - A shadow needs room in a transparent window: offset plus blur. Otherwise it ends in a hard line, seen only on a white background.
 
+## Linux, on someone's own computer without touching their desktop
+
+Worked over SSH on a Linux Mint 27 laptop in use, without `sudo`. It found a fault that openbox and KDE had not shown.
+
+- **Nothing is installed**: `apt-get install -s ./app.deb` says what would come in, `apt-get download` plus `dpkg -x` puts it, Xvfb and `xdotool` into one scratch folder. Point `LD_LIBRARY_PATH`, `PATH`, `GST_PLUGIN_PATH` and `GST_REGISTRY` there **before** the first `gst-inspect-1.0`, or it leaves a cache in the person's home.
+- **A second desktop beside the real one**: `cinnamon` runs on Xvfb inside `env -i` with its own `HOME`, `XDG_RUNTIME_DIR` and `dbus-run-session`, and with `LIBGL_ALWAYS_SOFTWARE=1`. It stops without a system bus, but must not get the real one (it signs in there for passwords and networks). Start an empty `dbus-daemon` of your own and set `DBUS_SYSTEM_BUS_ADDRESS`.
+- Its own programs need `LD_LIBRARY_PATH=` empty.
+- The real screen, mouse and microphone need the person's yes. Ask for all of it once, with everything ready, restore the mouse, and judge the video by numbers (`ffprobe`, `volumedetect`) where it is.
+- A sound that seems far too loud: measure the bare microphone with `ffmpeg -f pulse` before blaming the app. Here the gain of the laptop was at its maximum.
+- `tailscale ssh` in check mode needs a sign-in while the connection waits, and it holds for a limited time.
+
+What it showed:
+
+- **Cinnamon's frames are 10 pixels wider than what is seen**, to be easy to grab, and that edge is black in the window's pixmap. Draw only the client plus `_NET_FRAME_EXTENTS`, unless `_GTK_FRAME_EXTENTS` says that the app draws its own shadow.
+- GStreamer leaves out Intel's older VAAPI driver (i965, up to about 2014), so such a computer encodes with the processor. Test that it keeps up: 1080p at 30 took one and a half cores of a Haswell laptop.
+
 ## Code of the checks that breaks on the other systems
 
 - CDP takes several statements, a socket that wraps the code in `(async () => (code))()` takes one expression. A syntax error there is never answered and looks like a hung app. Parse it first with `new Function`, and give every request a time limit: a page that died does not answer either.
