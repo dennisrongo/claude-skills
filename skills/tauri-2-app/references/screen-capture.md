@@ -78,8 +78,19 @@ Sound, a flash, the picture flying to the corner of its screen, and a small card
 ## An image editor that stays fast, and gives memory back (Shotcraft, 2026-12)
 
 - On a large, dense window the graphics card, not JavaScript, limits a canvas editor: 2 ms of page work per step, yet 8 frames a second, because every step drew background, shadow and 4K picture again. Keep **one** layer with all that lies below the moving part. That gave 30 frames on the same busy card. A layer per part was not better, and clipping twice changed the corners.
-- Build that layer only when its inputs were the same twice in a row. A style slider changes them at every step, and then the layer costs more than it saves. A smaller shadow, enlarged, gained nothing.
+- Build that layer only when its inputs were the same twice in a row. A style slider changes them at every step, and then the layer costs more than it saves. In the preview, on the graphics card, a smaller shadow gained nothing; in the export it gained most (below).
 - Draw what gets exported on a canvas with `willReadFrequently: true`. Packing a 4K PNG needs its pixels, and off the card it took 340 ms instead of 650. The preview stays on the card.
 - Set `width = height = 0` on every canvas that is done, `close()` bitmaps, and take `src` off a video and call `load()`. Otherwise the memory of the GPU process grows by hundreds of MB while the JS heap looks perfect. Measure the private memory of all processes of the app, after a fixed number of rounds through it.
 - Hiding the app before a capture: on Windows set `DWMWA_TRANSITIONS_FORCEDISABLED`, hide, ask `is_visible()` (its answer comes after the hide), then `DwmFlush()` twice, and switch the fade on again. 43 ms instead of a fixed 220. To prove it, paint the page magenta and count magenta in the captured pixels in memory, with "no wait" as the case that must fail, so no picture of the real screen is kept.
-- A check of the editor must not press the real Copy: `__TAURI_INTERNALS__.invoke` can't be replaced. Override `HTMLCanvasElement.prototype.toBlob` and hand back `null`, so nothing reaches the clipboard of the person at the computer.
+- A check of the editor must not press the real Copy: `__TAURI_INTERNALS__.invoke` can't be replaced. Replace `window.fetch`, answer requests whose address has the command in it with `new Response("null", { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })`, and prove that it catches a made-up command before pressing Copy. Then nothing reaches the clipboard of the person at the computer.
+
+### Making Copy twice as fast
+
+4K, the page and Rust measured apart: together about 400 ms before, 200 after, without the sending between them. Measure the stages first. Packing looked guilty, but two thirds of the time in the page was drawing.
+
+- Canvas work waits until pixels are read, so the time of drawing shows up in the first `getImageData`. Compare variants (no shadow, plain background) to find what costs.
+- On an unaccelerated canvas a soft shadow over 4K takes about 190 ms and three radial gradients 70. Draw both up to 8 times smaller, then enlarge, and clip away what the opaque card covers. 311 ms became 89, with no pixel more than 6 of 255 off. Compare old and new drawing pixel by pixel, also with weak shadows, clear backgrounds and round corners.
+- `canvas.toBlob` in Chromium waits until the page is idle. On a busy computer that took 7 s. `OffscreenCanvas.convertToBlob` in a worker starts at once; WKWebView on macOS 27.2.1 has it too. Pack strips in several workers and let Rust join them. Keep `toBlob` as the fallback.
+- `arboard` on Windows packs every picture as PNG again. With your own PNG at hand, set the format `PNG` and a bottom-up `CF_DIBV5` yourself.
+- Pack a PNG in parallel: deflate parts of the rows on their own (raw, `Sync` flush, the last with `Finish`), one `IDAT` each, join the Adler-32 sums. 4K in 15 to 20 ms instead of 36 to 78.
+- Test clipboard code without touching the user's: in a child process `CreateWindowStationW(NULL)` and `SetProcessWindowStation`. That station has its own clipboard. It is shared by the whole sign-in session and outlives the test, so check that its name starts with `Service-`, not that it is empty.

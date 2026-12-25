@@ -23,6 +23,7 @@ name = "{{app_name}}"
 path = "src/main.rs"
 
 [build-dependencies]
+# 2.7.1 or newer with Cargo 1.100+: older ones copy sidecars and resources of dev builds into the wrong folder
 tauri-build = { version = "<latest 2.x>", features = [] }
 
 [dependencies]
