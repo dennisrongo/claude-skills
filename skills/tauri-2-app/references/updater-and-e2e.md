@@ -148,6 +148,12 @@ Save this as `src-tauri/windows/hooks.nsh` and set `bundle.windows.nsis.installe
 To try a change of it in seconds, compile the script that the last build left in `target/release/nsis/x64/installer.nsi` with
 `%LOCALAPPDATA%\tauri\NSIS\makensis.exe`. Then start the app, start the installer with `/S /UPDATE`, and stop the app 0 to 0.5 s later,
 some 60 times. Keep no handle on the app in the test (`$app.Dispose()`), it holds the file as well. One good update proves nothing here.
+**With `/S` a locked file is skipped and the exit code is still 0**, so add a byte to the installed program before each round and
+look afterwards whether it is gone. The quick proof: hold the file open from another process for 3 s and install with `/P /UPDATE`.
+Without the hook a box stays open, with it the update finishes. That also catches what the race rarely shows.
+An app with an older CLI or its own template calls `CheckIfAppIsRunning` differently: 2.10 takes `"${MAINBINARYNAME}.exe"` without the
+path. Copy the call from the script that the build made. 2.10 also ends the app itself and waits half a second, so there only a held
+file stops it (0 of 80 in the race, stuck in the 3 s test).
 
 ## What is new
 
