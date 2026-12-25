@@ -1,120 +1,81 @@
-# claude-skills
+<p align="center">
+  <img src="https://raw.githubusercontent.com/dennisrongo/claude-skills/main/docs/readme/hero.webp" alt="Claude Skills: pick skills in the terminal and install them into Claude Code" width="100%">
+</p>
 
-The [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) skills I ([Dennis Rongo](https://github.com/dennisrongo)) use every day — not shelfware, not theory. Each one earns its place by surviving real work: shipping features, reviewing PRs, debugging production, designing architecture, and keeping commits clean.
+<h1 align="center">Claude Skills</h1>
 
-They're small, composable, and meant to be tuned. Install the ones you want, edit them in-place, send a PR if yours sharpens mine. The library is self-contained: no skill depends on anything outside this repo's `skills/` directory. See [How the skills fit together](#how-the-skills-fit-together) for the idea-to-PR flow.
+<p align="center">
+  <b>The skills I use with <a href="https://docs.claude.com/en/docs/claude-code/overview">Claude Code</a> every day.</b><br>
+  Plan a feature, build it, review it, test it and open the pull request. 43 skills, one command to install.
+</p>
 
-> Skills are reusable bundles of instructions that Claude consults when relevant. This repo is my personal daily-driver library — grow it over time, tune the ones that misfire, install the set you want on any machine.
+<p align="center">
+  <a href="https://www.npmjs.com/package/@dennisrongo/skills"><img alt="npm version" src="https://img.shields.io/npm/v/@dennisrongo/skills?label=npm&color=CB3837&logo=npm&logoColor=white"></a>
+  <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2ea043"></a>
+  <img alt="Node.js 20 or newer" src="https://img.shields.io/badge/node-%E2%89%A5_20-5FA04E?logo=nodedotjs&logoColor=white">
+  <a href="https://clawhub.ai/dennisrongo"><img alt="Also on ClawHub" src="https://img.shields.io/badge/ClawHub-dennisrongo-555555"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#available-skills">Skills</a> ·
+  <a href="#how-the-skills-fit-together">How they fit together</a> ·
+  <a href="#which-skill-x-vs-x">Which skill?</a> ·
+  <a href="./docs/INSTALL.md">Install options</a>
+</p>
 
 ## Quick start
 
-### From npm (recommended)
-
-The package is published as [`@dennisrongo/skills`](https://www.npmjs.com/package/@dennisrongo/skills). The installed binary is `skills`.
-
 ```bash
-# See what's in the library
-npx @dennisrongo/skills list
-
-# Interactive picker, global (~/.claude/skills)
 npx @dennisrongo/skills install
-
-# Interactive picker, project-scoped (./.claude/skills)
-npx @dennisrongo/skills install -p
-
-# Install specific skills globally (~/.claude/skills)
-npx @dennisrongo/skills install conventional-commits code-review
-
-# Install specific skills into the current project
-npx @dennisrongo/skills install conventional-commits code-review -p
-
-# Install everything into the current project (./.claude/skills)
-npx @dennisrongo/skills install --all --project
 ```
 
-Or install once and call it directly:
+Pick the skills you want and press Enter. They are ready the next time you start Claude Code: ask for what you need in your own words, or type the name, such as `/code-review`.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/dennisrongo/claude-skills/main/docs/readme/demo.webp" alt="Installing skills from the picker, then using one in Claude Code" width="820">
+</p>
 
 ```bash
-npm install -g @dennisrongo/skills
-skills list
+npx @dennisrongo/skills list                              # see the whole library
+npx @dennisrongo/skills install code-review diagnose      # install by name
+npx @dennisrongo/skills install --all --project           # everything, for this project only
 ```
 
-### From GitHub (for the latest `main`)
+You can also install from GitHub or [ClawHub](https://clawhub.ai/dennisrongo), or pin a version: see [Install, pin and update](./docs/INSTALL.md).
 
-Useful if you want changes that haven't been released to npm yet.
+## Why these
 
-```bash
-npx github:dennisrongo/claude-skills list
-npx github:dennisrongo/claude-skills install
-```
+Each skill here earned its place in real work: shipping features, reviewing pull requests, debugging production, keeping commits clean. They are small, they work together, and none of them needs anything outside this library. Install the ones you want, change them to suit you, and send a pull request if yours is better than mine.
 
-> The interactive picker, `--all`, and named-skill installs all accept `-p` / `--project` to target `./.claude/skills` instead of the global `~/.claude/skills`. Run it from the project root.
-
-### Shorter alias (recommended)
-
-`npx github:dennisrongo/claude-skills` is a mouthful. Add a shell alias:
-
-```bash
-# bash / zsh — add to ~/.bashrc or ~/.zshrc
-alias skills="npx --yes github:dennisrongo/claude-skills"
-
-# fish — add to ~/.config/fish/config.fish
-alias skills "npx --yes github:dennisrongo/claude-skills"
-```
-
-Then:
-
-```bash
-skills list
-skills install --all
-```
-
-### From ClawHub (any MCP-capable agent — OpenClaw, Hermes, etc.)
-
-Every skill is published to [ClawHub](https://clawhub.ai/dennisrongo) under `@dennisrongo/<skill-name>` with commit provenance linked back to this repo. ClawHub is the cross-agent registry — if your agent installs skills from it, you don't need this repo or npm at all.
-
-```bash
-# OpenClaw
-openclaw skills install @dennisrongo/code-review
-openclaw skills install @dennisrongo/diagnose
-
-# Hermes Agent
-hermes skills install clawhub/dennisrongo/code-review
-
-# The whole catalog
-openclaw skills search dennisrongo
-```
-
-```bash
-# Same skills, straight from this repo (Claude Code's native skill dirs):
-npx @dennisrongo/skills install code-review diagnose
-# or pin a copy:
-git clone https://github.com/dennisrongo/claude-skills.git
-cp -r claude-skills/skills/diagnose ~/.claude/skills/
-```
-
-> Skills are plain `SKILL.md` folders — agent-agnostic by design. The npm package targets Claude Code's skill directories (`~/.claude/skills`, `./.claude/skills`) specifically; ClawHub puts the same content within reach of every registry-aware agent.
-
-### Pinning a version
-
-`npx github:...` resolves to the latest commit on `main`. To pin to a specific commit, branch, or tag:
-
-```bash
-npx github:dennisrongo/claude-skills#v0.1.0 install      # tag
-npx github:dennisrongo/claude-skills#abc1234 install     # commit SHA
-npx github:dennisrongo/claude-skills#some-branch install # branch
-```
-
-### Local clone (for contributors)
-
-```bash
-git clone https://github.com/dennisrongo/claude-skills.git
-cd claude-skills
-npm install
-node bin/claude-skills.js list
-```
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="https://raw.githubusercontent.com/dennisrongo/claude-skills/main/docs/readme/picker.webp" alt="The picker in the terminal, with several skills selected"></td>
+    <td align="center" width="50%"><img src="https://raw.githubusercontent.com/dennisrongo/claude-skills/main/docs/readme/skill.webp" alt="A skill file with its description and steps"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Pick what you need</b><br><sub>Space selects, Enter installs</sub></td>
+    <td align="center"><b>Read every word</b><br><sub>A skill is a plain Markdown file you can edit</sub></td>
+  </tr>
+</table>
 
 ## Available skills
+
+| When you want to | Skills |
+| --- | --- |
+| **Plan and design** | [`design-brief`](./skills/design-brief/SKILL.md) · [`grill-with-docs`](./skills/grill-with-docs/SKILL.md) · [`plan-and-build`](./skills/plan-and-build/SKILL.md) · [`draw-options`](./skills/draw-options/SKILL.md) · [`backlog-planner`](./skills/backlog-planner/SKILL.md) |
+| **Build** | [`task-executor`](./skills/task-executor/SKILL.md) · [`autopilot`](./skills/autopilot/SKILL.md) · [`goal-runner`](./skills/goal-runner/SKILL.md) · [`coordinator`](./skills/coordinator/SKILL.md) · [`diagnose`](./skills/diagnose/SKILL.md) · [`safe-refactor`](./skills/safe-refactor/SKILL.md) · [`improve-codebase-architecture`](./skills/improve-codebase-architecture/SKILL.md) · [`upgrade-deps`](./skills/upgrade-deps/SKILL.md) |
+| **Review** | [`code-review`](./skills/code-review/SKILL.md) · [`security-review`](./skills/security-review/SKILL.md) · [`sql-review`](./skills/sql-review/SKILL.md) · [`migration-safety`](./skills/migration-safety/SKILL.md) · [`api-contract-review`](./skills/api-contract-review/SKILL.md) · [`regression-hunt`](./skills/regression-hunt/SKILL.md) · [`ship-it`](./skills/ship-it/SKILL.md) |
+| **Test** | [`write-tests`](./skills/write-tests/SKILL.md) · [`test-plan`](./skills/test-plan/SKILL.md) · [`e2e-verify`](./skills/e2e-verify/SKILL.md) · [`record-browser-test`](./skills/record-browser-test/SKILL.md) · [`maestro-mobile-test`](./skills/maestro-mobile-test/SKILL.md) · [`worktree-sandbox`](./skills/worktree-sandbox/SKILL.md) |
+| **Commit and publish** | [`conventional-commits`](./skills/conventional-commits/SKILL.md) · [`create-pr`](./skills/create-pr/SKILL.md) · [`github`](./skills/github/SKILL.md) |
+| **Start a new app** | [`nextjs-app-router`](./skills/nextjs-app-router/SKILL.md) · [`dotnet-onion-api`](./skills/dotnet-onion-api/SKILL.md) · [`dotnet-conventions`](./skills/dotnet-conventions/SKILL.md) · [`tauri-2-app`](./skills/tauri-2-app/SKILL.md) |
+| **Work well with agents** | [`think-like-fable`](./skills/think-like-fable/SKILL.md) · [`handoff`](./skills/handoff/SKILL.md) · [`session-retro`](./skills/session-retro/SKILL.md) · [`context-diet`](./skills/context-diet/SKILL.md) · [`tidy-up`](./skills/tidy-up/SKILL.md) · [`model-inventory`](./skills/model-inventory/SKILL.md) · [`pair-t3-devices`](./skills/pair-t3-devices/SKILL.md) · [`write-a-skill`](./skills/write-a-skill/SKILL.md) |
+| **Read and write** | [`codebase-explainer`](./skills/codebase-explainer/SKILL.md) · [`humanizer`](./skills/humanizer/SKILL.md) |
+
+<details>
+<summary><b>What each skill does, in detail</b></summary>
+
+<br>
 
 | Skill | What it does |
 |---|---|
@@ -161,6 +122,8 @@ node bin/claude-skills.js list
 | [`worktree-sandbox`](./skills/worktree-sandbox/SKILL.md) | Run **every git worktree in its own sandboxed Docker stack** so parallel sessions can browser-test different branches and API versions at the same time: each worktree gets a **slot**, and the project's services (any image and command — API, frontend dev server, database) plus a dedicated Chromium share one network namespace, so the app keeps the ports it hardcodes and the stack's browser reaches *that* worktree's backend on `localhost` — no port juggling, no shared cookies or profiles, and **nothing changed in the application repo** (services, config and state live in `~/.wt/`; `wt` generates each stack's Compose file). Ships the tooling: a cross-platform PowerShell 7 `wt` CLI (`init` / `up` / `ls` / `which` / `logs` / `claude` / `dashboard` / `down` / `chown`) and a Chromium image with an interactive **noVNC live view** and a **CDP endpoint** per slot, both bound to `127.0.0.1`, plus a tech-neutral starter config (one placeholder service that `wt` refuses to run until filled in) and recipes for Node, Go, Python + Postgres, Rails, .NET, attaching a VS Code debugger to a .NET service, and legacy gulp/bower frontends in `references/stacks.md` (per-stack volumes for `node_modules`/`bin`/database data, package caches shared across stacks, a per-service `repo` that follows the task's worktree in a different repo (and a shared base worktree when the task doesn't touch it), a per-service `source` for a fixed shared checkout, a `browser.flags` option for self-signed HTTPS, and `docker.context` plus `docker.pathMap` so `wt` can run next to your git repos while a Docker host on another machine runs the containers against a shared folder, a `hooks.afterUp` command that runs once when a stack newly starts, e.g. to open the live view, and browser pages (`startUrl`, `extraUrls`) that open only once their services answer). `wt claude <branch>` starts a session with Playwright and Chrome DevTools MCP already pointed at that slot's browser; `wt dashboard` tiles every running stack's live view, and keeps itself current as stacks start and stop, so you can watch agents work or take over. The rules for agents: never edit the repo to make the sandbox work (closing `git status --porcelain` quoted), drive **only your own slot**, open the app in the stack's browser never the host's, and a service is up only when `wt ls` shows it — an unobserved check is `not run`. Ends with a fixed **Sandbox** report block (slot, view and CDP URLs, per-service health, repo-clean evidence). Platform notes (WSL2 file watching, root-owned files, private package feeds, HTTPS) live in `references/setup.md`. Hands its CDP URL to [`e2e-verify`](./skills/e2e-verify/SKILL.md) when that is driving the test. Triggers on "spin up this branch", "run each worktree separately", "sandbox my browser testing", "preview what's running", "wt up", or "wt ls". |
 | [`write-a-skill`](./skills/write-a-skill/SKILL.md) | Create a new Claude Code skill, or tighten an existing one: a concise `SKILL.md` in the right location (library `skills/`, project `./.claude/skills/`, or global `~/.claude/skills/`), with the README table and `CLAUDE.md` kept in step when it lands in this library. First checks that a skill is the right tool at all (not a one-off, not a `CLAUDE.md` convention, not something a linter or hook should enforce). For a skill meant to change a behavior it **looks at the failure first** — the scenario runs in a fresh sub-agent *without* the skill — and **proves the change** by running it again with the skill loaded. Descriptions say **what, never how**, carry 3+ trigger phrases plus symptoms, and stay under 1024 characters. Bodies follow Anthropic's guidance for current models: **keep only what the model could not know or would get wrong** (commands, templates, thresholds, house conventions, gates), state each rule once with its reason, give exact steps where a slip is expensive and leave the method open elsewhere. Reports say what evidence a claim needs, that zero findings is valid, and that an unobserved check is `not run`. Tightening an existing skill treats any text a script parses or another file cites as a contract. Before saving it **leaves out anything sensitive** — credentials, personal data, internal hosts, real repo and client names, ticket and record numbers — because git history keeps what a later edit removes. Triggers on "create/write/add a skill", "optimize my skills", "trim this skill", `/write-a-skill`, or a pasted SKILL.md URL with "one like this". |
 | [`write-tests`](./skills/write-tests/SKILL.md) | Author tests whose only job is to **fail when the behavior breaks** — everything else (coverage %, test count, green checkmarks) is a gameable proxy. Ranks WHAT to test by risk (error paths, money, auth, deletion, retry/idempotency, date math outrank happy paths), checks for existing coverage first (**zero new tests is a valid outcome** — cite the existing test), and shapes each test around one question: **what production change would make this fail, and is that a bug or a decision?** Constants, exact copy, and private structure are change detectors, not tests — test the behavior that depends on them. Expected values are **derived by hand** (literal `want` values, table-driven where it fits), never computed by the code under test (mirror assertions are always green); your contract is tested, not the framework's. **Proves every new test can fail**: TDD-red first — it must *fail*, not error, for the right reason, then the minimal code that turns it green with the rest of the suite still green — or mutate the behavior → confirm red → revert → confirm green, both runs quoted and `git diff` on production sources checked clean of leftover mutations. A **mutation check** before finishing each file: wrong constant, wrong branch, missing side effect, empty return, missing validation — each must turn something red or be reported as a gap. Mocks only boundaries you don't own, at the level *below* the behavior under test, mirroring the real response shape completely; test-only teardown lives in test utilities, not production classes. For untested legacy code: **characterization tests** that pin actual behavior, bugs included and labeled ([`safe-refactor`](./skills/safe-refactor/SKILL.md) depends on this). Triggers on "write tests", "add tests / coverage", "test this", "add a regression test", "TDD this", "characterization tests", or `/write-tests`. |
+
+</details>
 
 Run `skills list` to see this list with install status, or browse [`skills/`](./skills) directly.
 
@@ -249,15 +212,6 @@ In practice you rarely pick from this table: [`code-review`](./skills/code-revie
 | Which tests the change needs before merge — a plan before the code, a coverage audit after | [`test-plan`](./skills/test-plan/SKILL.md) |
 | Publishing the branch — review gate included | [`create-pr`](./skills/create-pr/SKILL.md) |
 
-## How Claude Code finds these skills
-
-Claude Code looks for `SKILL.md` files in:
-
-- `~/.claude/skills/<skill>/SKILL.md` — available in every session (global)
-- `<project>/.claude/skills/<skill>/SKILL.md` — available only inside that project
-
-This CLI just copies skill folders to one of those locations. Nothing magic.
-
 ## Commands
 
 | Command | What it does |
@@ -277,173 +231,23 @@ This CLI just copies skill folders to one of those locations. Nothing magic.
 - `-f, --force` — overwrite if already installed (interactive install always overwrites selected items)
 - `-h, --help` / `-v, --version`
 
-## Adding your own skills
+## Make it yours
 
-Repo conventions for anyone (human or agent) editing skills here live in [`CLAUDE.md`](./CLAUDE.md): skills reference only other skills in this library, descriptions say *what* not *how* and stay under 1024 characters, bodies carry only what a capable model could not know or would get wrong, and a change is verified by a baseline-versus-skill run on a real task.
+Skills are copied to `~/.claude/skills` (every project) or `./.claude/skills` (this project), so you can edit them right there. To write a new one, install [`write-a-skill`](./skills/write-a-skill/SKILL.md) and type `/write-a-skill`.
 
-This library ships with a [`write-a-skill`](./skills/write-a-skill/SKILL.md) skill that scaffolds new ones for you — that's the intended path. Don't hand-edit `SKILL.md` from scratch; the skill knows the structure, writes a trigger-rich description (the part Claude reads to decide whether to load the skill), and updates the README table for you.
-
-Install it once, globally, from npm — no clone needed to use it:
-
-```bash
-npx @dennisrongo/skills install write-a-skill
-```
-
-From there:
-
-- **For a project skill or a global skill on your machine** — `cd` to the project (or anywhere), open Claude Code, and say `/write-a-skill`. It asks for what it is missing, picks the right location (`./.claude/skills/` for a project skill, `~/.claude/skills/` for a global one), and drops the new `SKILL.md`. Done.
-- **To contribute a skill back to this library** — you do need a working tree to commit. Clone the repo, `cd` in, open Claude Code, and say `/write-a-skill`. It detects the library repo, writes to `skills/<name>/SKILL.md`, and adds the row to the table above. Commit and push to `main`; on any machine `npx --yes github:dennisrongo/claude-skills install <your-skill-name>` picks it up.
-
-### The directory shape
-
-The library lives in [`skills/`](./skills). Each skill is a directory containing a `SKILL.md` with YAML frontmatter.
-
-```
-_template/
-└── SKILL.template.md       # starting point — outside skills/ so it is never published or installed
-skills/
-├── conventional-commits/
-│   └── SKILL.md
-└── my-new-skill/
-    ├── SKILL.md
-    ├── references/         # optional supporting files
-    └── scripts/            # optional executable helpers
-```
-
-### If you'd rather do it by hand
-
-Copy `_template/SKILL.template.md` to `skills/<your-skill-name>/SKILL.md`, edit it, and add a row to the skills table above. Minimum viable file:
-
-```markdown
----
-name: my-skill-name
-description: >-
-  What it produces, in one sentence. Use this skill whenever the user says "[phrase]", "[phrase]", "[phrase]" -
-  even if they don't name the skill.
----
-
-# My Skill Name
-
-What Claude could not know without this file: commands, conventions, formats, gates.
-```
-
-The `description` is the single highest-leverage field — it's the only thing Claude reads when deciding whether to consult the skill. Be explicit about trigger conditions; under-triggering is the more common failure mode. (This is the part [`write-a-skill`](./skills/write-a-skill/SKILL.md) is opinionated about — using it will save you from the rookie mistake of writing "Helps with X.")
-
-### Checking a skill change with a T3 Code workflow (optional)
-
-[`tools/t3/skill-eval.mjs`](./tools/t3/skill-eval.mjs) runs the baseline-versus-skill check from [`CLAUDE.md`](./CLAUDE.md) as a durable T3 Code workflow: it runs `npm test`, plans one task twice on the model you choose (once with the skill text before your edit, once after, each in its own worktree), has a blind judge say which output shows the difference you meant to cause (its quotes are checked word for word, with one re-judge), and asks you to accept or reject. It is not part of any skill and not published to npm; skills never depend on it. Setup and usage are in [`tools/t3/README.md`](./tools/t3/README.md).
-
-> Tip: `npx` caches the package per version spec. If you push an update to `main` and the next `npx github:dennisrongo/claude-skills ...` call doesn't seem to pick it up, run `npx --yes ...` to force a refresh, or clear the cache with `npx clear-npx-cache`.
-
-## Fine-tuning skills you've installed
-
-Two patterns:
-
-**Tune in-place, then upstream:**
-Edit the file at `~/.claude/skills/<name>/SKILL.md` directly while you're iterating with Claude. Once it feels right, copy the edits back into this repo's `skills/<name>/SKILL.md` and commit.
-
-**Tune in the repo, reinstall:**
-Edit `skills/<name>/SKILL.md` in your clone, then run `npx github:dennisrongo/claude-skills install <name> --force` to push it to your install location.
-
-**Pull upstream updates (npm-global install):**
-If you installed the CLI globally (`npm install -g @dennisrongo/skills`), updating is a two-step process — bumping the CLI does *not* automatically refresh the skills already copied into `~/.claude/skills/`.
-
-```bash
-# 1. Update the CLI to the latest published version
-npm install -g @dennisrongo/skills@latest
-
-# 2. Re-copy the bundled skills over your existing installs
-skills install --all --force
-```
-
-- Step 1 replaces the `skills` binary and the bundled skill files inside the global node_modules.
-- Step 2 overwrites everything in `~/.claude/skills/` with the new bundled versions. Without `--force` the CLI skips skills that already exist.
-- Add `-p` / `--project` to step 2 if the skills live in `./.claude/skills` instead.
-- To update just one skill instead of all: `skills install <name> --force`.
-
-**Pull upstream updates (npx-from-GitHub):**
-If you're using `npx github:dennisrongo/claude-skills` without a global install, force-reinstall with a cache-bust:
-
-```bash
-# Single skill
-npx --yes github:dennisrongo/claude-skills install <name> --force
-
-# All installed skills
-npx --yes github:dennisrongo/claude-skills install --all --force
-```
-
-- `--yes` bypasses the `npx` cache so it re-fetches the latest commit on `main` instead of reusing an old one.
-- `--force` overwrites the existing install (without it, the CLI skips skills that already exist).
-- Add `-p` / `--project` if the skill lives in `./.claude/skills` instead of the global `~/.claude/skills`.
-
-## Releasing
-
-Releases are published to npm automatically by [`.github/workflows/publish.yml`](./.github/workflows/publish.yml) **when a GitHub Release is published**. The package ships with [npm provenance](https://docs.npmjs.com/generating-provenance-statements) — npm verifies it was built by this repo's Actions workflow.
-
-### Cutting a release — step by step
-
-Run these from a clean working tree on `main`, in this order.
-
-1. **Commit and push your work first.** The release is cut from the tip of `main`; nothing uncommitted gets shipped.
-   ```bash
-   git status            # must be clean
-   git push origin main
-   ```
-2. **Pick the bump.** Follow semver (pre-1.0: still treat new features as `minor`):
-   - `patch` — bug fix in an existing skill, doc tweak, CLI fix.
-   - `minor` — new skill, materially new behavior in an existing skill, new CLI flag.
-   - `major` — removal or rename of a skill / CLI command, breaking change to install layout.
-3. **Bump the version + create the tag.**
-   ```bash
-   npm version <patch|minor|major>
-   # creates a "vX.Y.Z" commit and a matching git tag
-   ```
-4. **Push the bump commit and the tag together.**
-   ```bash
-   git push --follow-tags
-   ```
-5. **Create the GitHub Release** — this is the step that **triggers the npm publish workflow**.
-   ```bash
-   gh release create "v$(node -p "require('./package.json').version")" --generate-notes
-   ```
-6. **Watch the workflow run.**
-   ```bash
-   gh run watch           # interactive, exits when done
-   # or
-   gh run list --workflow=publish.yml --limit 1
-   ```
-7. **Verify the publish.** Once the run is green:
-   ```bash
-   npm view @dennisrongo/skills version    # should match the new tag
-   npx @dennisrongo/skills@latest list     # smoke test
-   ```
-
-If the workflow fails, fix forward — don't reuse a published version number. npm rejects republishing the same version, so the next attempt needs a fresh bump.
-
-### What the workflow does
-
-`.github/workflows/publish.yml` runs on `release: published` and:
-
-1. Checks out the tag.
-2. Asserts `package.json` version matches the release tag (fails fast on mismatch).
-3. Runs `npm test`.
-4. Runs `npm publish --provenance --access public`.
-
-Both invocation forms work after publish:
-
-```bash
-npx @dennisrongo/skills install                 # via npm (recommended)
-npx github:dennisrongo/claude-skills install    # latest commit on main
-```
-
-### One-time setup (already done for this repo)
-
-Keep this for reference if the package ever moves or gets forked:
-
-1. Create an automation-scoped `NPM_TOKEN` at https://www.npmjs.com/settings/<user>/tokens (use a "Granular Access Token" or "Automation" token).
-2. Add it to the repo as a secret: **Settings → Secrets and variables → Actions → New repository secret**, name `NPM_TOKEN`.
-3. If you ever rename the package, confirm the new name is free: `npm view <name>`. The current scoped name `@dennisrongo/skills` lives under your npm user/org — `npm publish --access public` will create it on first publish.
+| Read | For |
+| --- | --- |
+| [Install, pin and update](./docs/INSTALL.md) | GitHub, ClawHub, aliases, versions, updating what you installed |
+| [Adding your own skills](./docs/AUTHORING.md) | The file layout, a template, and how to check a change |
+| [CLAUDE.md](./CLAUDE.md) | The rules every skill in this library follows |
+| [Releasing](./docs/RELEASING.md) | How a new version gets to npm |
 
 ## License
 
 [MIT](./LICENSE) © Dennis Rongo
+
+---
+
+<p align="center">
+  Made by <a href="https://dennisrongo.com">Dennis Rongo</a> · <a href="https://www.youtube.com/@codingmenace">YouTube</a>
+</p>
