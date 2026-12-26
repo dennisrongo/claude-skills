@@ -214,6 +214,13 @@ app. Installers are for what only they can show: installing, updating, signature
 - What a check did by hand twice becomes a script in the repo. `scripts/try.mjs` and `scripts/check-recordings.mjs` in `shotcraft`
   are examples. Let the user try what is left: how it feels, not whether it works.
 
+A check of the real app has to end with what the user looks at, not with what was saved. Shotcraft's added zooms were
+saved and exported correctly and all checks passed, but Play kept showing the edit frame, so to the user "adding
+doesn't work". After each edit, use the main button (Play, Preview) while the thing is still selected.
+
+When a copy behaves differently for the user, read its data folder first: what was stored tells what they did and
+what the app made of it. Store the inputs (here the clicks), not only the result, and use them as a test.
+
 ## Driving and screenshotting the webview (Windows)
 
 - Launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. WebView2
