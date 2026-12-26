@@ -178,6 +178,20 @@ Windows gotcha: `WinError 10013` on bind means the port is in a Hyper-V reserved
 with `netsh int ipv4 show excludedportrange protocol=tcp` (8765 and 50000-50059 are common),
 or let the OS pick one with `bind(('127.0.0.1', 0))`.
 
+## A copy for the user to try
+
+While features are being tried, don't hand over installers. Open a debug copy on the system in question, beside the installed
+app. Installers are for what only they can show: installing, updating, signatures, permissions, a clean computer.
+
+- Make a test copy an app of its own at run time, so one build serves everyone: when the debug-only data folder variable is set,
+  change `identifier` (and the name that autostart is noted under) in the `Context` from `generate_context!()` before `build`.
+  The single-instance lock and the web view folder follow it. Without this it hands over to the installed app and ends.
+- Start it from a copy of the program outside `target/debug`, so that the next build doesn't fail on a file in use.
+- On a Mac start it from the Terminal app (`open -g -a Terminal <file>.command` over ssh): macOS counts screen recording and the
+  microphone to Terminal, so it doesn't ask again after each build.
+- What a check did by hand twice becomes a script in the repo. `scripts/try.mjs` and `scripts/check-recordings.mjs` in `shotcraft`
+  are examples. Let the user try what is left: how it feels, not whether it works.
+
 ## Driving and screenshotting the webview (Windows)
 
 - Launch with `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`. WebView2
@@ -197,6 +211,7 @@ or let the OS pick one with `bind(('127.0.0.1', 0))`.
   (`Mark as done: <text>`), or wait until its text is on the page.
 - Two copies of the app with different debugging ports can't be open together: they share one web view folder, and
   the second window never appears. Run such scripts one after the other. A copy without a port (the installed app) is no problem.
+  With an identifier for each copy, see "A copy for the user to try", they can be open together.
 - Every window shows up as a `page` with the same title. Pick the window by evaluating
   `window.__TAURI_INTERNALS__.metadata.currentWindow.label`.
 - `Runtime.evaluate` drives the UI: click buttons by their text, read `innerText`. Call
