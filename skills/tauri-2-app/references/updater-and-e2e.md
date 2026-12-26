@@ -162,6 +162,28 @@ An app with an older CLI or its own template calls `CheckIfAppIsRunning` differe
 path. Copy the call from the script that the build made. 2.10 also ends the app itself and waits half a second, so there only a held
 file stops it (0 of 80 in the race, stuck in the 3 s test).
 
+**An app that is also an MCP server or a command line tool** has more to get right (seen in a disk cleaner, on all three systems):
+
+- The `--mcp` process must not run the installer itself. On Windows the installer ends it and starts the app again **with its
+  arguments**, so an MCP server without a client comes back in place of the window. Let it start a helper
+  (`<app> --self-update install <version>`) that does the work and opens the window.
+- On Linux start that helper with `setsid`. Without a desktop agent `pkexec` asks in the terminal, which is the AI app's, and waits
+  there forever. For your own calls `pkexec --disable-internal-agent` fails at once with exit code 127 and "authentication agent" in stderr.
+- After a `.deb` or `.rpm` update `current_exe()` of the running process ends in ` (deleted)`. Cut that off before the path is started
+  again or written into autostart, a schedule or another app's settings.
+- `APPIMAGE` in the environment says nothing by itself: an editor that is an AppImage hands it to every MCP server it starts. It counts only
+  when the program lies inside `APPDIR`.
+- Hold a lock file (`fs4`) in the config folder while a job changes files, in every entry point (window, CLI, MCP, schedule, tray).
+  The install takes the same lock and says what it waits for. A tray process has to be told to end first and is started again afterwards.
+
+**A Linux of its own on a Windows computer**: `wsl --import <name> <folder> <rootfs>` with systemd on and a user with sudo; `wsl --unregister` removes it.
+An AppImage needs `fuse3` (or `fuse`) there. WSL and Windows **share the ports of 127.0.0.1**: trials on both at once collide on a fixed port, so
+listen on port 0 first and build that address into the test app. Keep `target` off a USB drive: the same build took many times as long.
+
+A WebView2 process can outlive the app that was ended, and holds its data folder. Wait until `EBWebView/lockfile` can be removed before
+the next start. With `requireSignedVersion` sign by hand with `tauri signer sign --app-version <version>` (CLI 2.13 and later). `tauri build` stops when
+a Tauri package has another minor version on npm than in `Cargo.lock`.
+
 ## What is new
 
 - Keep `releases/<version>.md` in the repo: title, one sentence, `##` sections with points. The release tool refuses to
