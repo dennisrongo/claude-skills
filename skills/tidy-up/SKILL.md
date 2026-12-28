@@ -8,7 +8,7 @@ description: >-
   work was just pushed to origin or a PR was opened or merged, a delegated lane or sub-agent handed back, the user says
   "clean up after yourself", "remove the worktree", "no stale files", "keep things tidy", "we're done, clean up", or
   "/tidy-up" - even if they don't name the skill. Not for freeing disk space machine-wide (use a disk-cleaner tool) and
-  not for deleting anything the task did not create.
+  not for deleting work that is unsaved, unmerged or still in use.
 ---
 
 # Tidy up
@@ -29,7 +29,16 @@ On Windows the command is `node "C:/Users/<you>/.agents/skills/tidy-up/scripts/t
 
 ## What may be removed
 
-**Only what is on your Created list.** From the first step, write down each worktree, branch, scratch folder, download, extract, render, container and background process you create, with its path or PID. Cleanup removes that list and nothing else. An old folder that looks stale but isn't on it is reported as `found, not mine, left`. Worktrees, branches, processes and folders of another thread, agent, coordinator or the user stay; `git worktree list` shows every checkout, and one bound to a live session is in use.
+**What is on your Created list.** From the first step, write down each worktree, branch, scratch folder, download, extract, render, container and background process you create, with its path or PID. All of it goes.
+
+**What finished sessions left in the repos this task worked in,** whichever app started them (T3 Code, Drumline, Claude Code, a terminal). `git worktree list` shows the worktrees; look in `~/.t3/worktrees/<repo>/` and `.claude/worktrees/` too, for folders git no longer knows. Each goes only when all of this is observed:
+
+- the landed checks below pass;
+- its session is over: no thread or agent that works, waits for an answer or was used in the last hour (`t3_thread_list`, Drumline's `who_is_working`), no coordinator or factory run that still needs it, and no process with that path in its command line;
+- a folder without `.git` holds nothing unique: every file outside `node_modules` and build output has its `git hash-object` in the repo (`git cat-file -t <hash>`);
+- no ignored file with secrets (`.env`, keys) that the main folder does not have the same.
+
+Whatever fails a check stays and is reported with the reason. So do processes and scratch files you did not start, and everything in repos this task did not work in: report those as `found, not mine, left`.
 
 **A worktree goes only once its work has landed.** Observe both in this turn:
 
@@ -67,10 +76,10 @@ A child's processes can die when its turn ends, so whatever must outlive the tur
 
 ## Procedure
 
-1. List your Created list plus `git worktree list` and `git branch --list` for each repo you touched, on every machine you touched.
-2. Run the landed checks on each worktree on the list, record the output, and decide keep or remove.
-3. `cd` to the main checkout if your shell is inside something you are about to delete. Then remove, in this order: processes, worktrees (`git worktree remove <path>`, then `git worktree prune`), scratch and intermediate files, merged local branches. If Windows reports a folder busy after git unregistered it, an open terminal holds it: leave the empty folder and say so.
-4. Re-run `git worktree list` and look at each parent folder you cleaned. Anything of yours still there is fixed or reported.
+1. List your Created list, the leftovers of finished sessions, `git worktree list` and `git branch --list` for each repo you touched, on every machine you touched.
+2. Run the landed checks on each worktree on the list, and the leftover checks on what others left, record the output, and decide keep or remove.
+3. `cd` to the main checkout if your shell is inside something you are about to delete. Then remove, in this order: processes, worktrees (`git worktree remove <path>`, then `git worktree prune`), scratch and intermediate files, merged local branches. If Windows reports a folder busy after git unregistered it, an open terminal holds it: leave the empty folder and say so. `Directory not empty` is something else: on Windows git stops at a folder link in `node_modules` (npm workspaces), after it has unregistered the worktree, and leaves the rest. Check where the links lead, check that the rest holds nothing unique, then remove the folder itself.
+4. Re-run `git worktree list` and look at each parent folder you cleaned. T3 Code makes the worktree of a thread again when someone writes there after the merge, so a folder that was removed can be back. Anything of yours still there is fixed or reported.
 5. Write the Tidy report.
 
 ## Tidy report
