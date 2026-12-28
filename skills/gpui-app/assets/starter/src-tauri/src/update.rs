@@ -172,7 +172,7 @@ pub fn check(app: &AppHandle) -> Result<Option<Found>, Problem> {
 }
 
 pub fn download(app: &AppHandle, progress: &(dyn Fn(Progress) + Sync)) -> Result<(), Problem> {
-    if std::env::current_exe().is_ok_and(|path| platform::runs_from_download(&path.to_string_lossy())) {
+    if std::env::current_exe().is_ok_and(|path| platform::runs_from_download(&path)) {
         return Err(Problem::Loose);
     }
     runtime::block_on(updates(app).download(progress))

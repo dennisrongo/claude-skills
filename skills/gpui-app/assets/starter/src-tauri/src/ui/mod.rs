@@ -166,6 +166,10 @@ fn start(app: AppHandle, ready: impl FnOnce() + 'static, cx: &mut App) {
         }
         Err(e) => {
             log::error!("the window could not be opened: {e}");
+            if !drive::asked() {
+                let help = if cfg!(target_os = "linux") { "It needs Vulkan. On Ubuntu and Debian, this installs it:\n\nsudo apt install mesa-vulkan-drivers" } else { "Install the newest driver of your graphics card and start it again." };
+                platform::complain(&format!("{} can't open its window.\n\n{help}\n\n{e}", names::NAME));
+            }
             std::process::exit(1);
         }
     })

@@ -1,3 +1,5 @@
+use std::ffi::CString;
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -10,6 +12,12 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 use crate::host::{AppHandle, Window};
 use crate::windows;
+
+/// A message of the system, for when there is no window that could show it. Waits until it was read.
+pub fn complain(text: &str) {
+    let script = ["on run what", "display alert (item 1 of what) message (item 2 of what)", "end run"];
+    let _ = Command::new("/usr/bin/osascript").args(script.iter().flat_map(|line| ["-e", line])).args([crate::names::NAME, text]).status();
+}
 
 /// A folder or a web address.
 pub fn open(target: &str) -> Result<(), String> {
@@ -94,9 +102,15 @@ pub fn tray_icon() -> (&'static [u8], bool) {
     (include_bytes!("../../icons/tray-template.png"), true)
 }
 
-/// A program started from the disk image or from Downloads runs in a place where it can't be replaced.
-pub fn runs_from_download(path: &str) -> bool {
-    path.starts_with("/Volumes/") || path.contains("/AppTranslocation/")
+/// A program started from the disk image or from Downloads runs in a place where nothing can be written. Another drive is
+/// under /Volumes too, but an app can live there.
+pub fn runs_from_download(program: &Path) -> bool {
+    let Ok(path) = CString::new(program.as_os_str().as_bytes()) else { return false };
+    // SAFETY: the path ends with a zero, and the answer is only read after the system has filled it in.
+    unsafe {
+        let mut drive: libc::statfs = std::mem::zeroed();
+        libc::statfs(path.as_ptr(), &mut drive) == 0 && drive.f_flags & libc::MNT_RDONLY as u32 != 0
+    }
 }
 
 fn autostart_file(app: &AppHandle) -> Result<PathBuf, String> {
@@ -113,7 +127,7 @@ pub fn start_with_system(app: &AppHandle, on: bool) -> Result<(), String> {
         };
     }
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
-    if runs_from_download(&program.to_string_lossy()) {
+    if runs_from_download(&program) {
         return Err("Move {{name}} to your Applications folder first, then open it from there".into());
     }
     let entry = autostart_entry(&app.name(), &app.identifier(), &program.to_string_lossy());
@@ -256,6 +270,14 @@ mod tests {
         let out = Command::new("plutil").args(["-extract", "ProgramArguments", "json", "-o", "-"]).arg(&file).output().unwrap();
         let read: Vec<String> = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(read, ["/Applications/A & <B>/x", "--minimized"]);
+    }
+
+    #[test]
+    fn only_where_nothing_can_be_written_an_app_is_loose() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(runs_from_download(Path::new("/bin/ls")));
+        assert!(!runs_from_download(dir.path()));
+        assert!(!runs_from_download(Path::new("/Applications")));
     }
 
     #[test]

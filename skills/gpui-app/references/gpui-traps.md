@@ -12,6 +12,7 @@ Each of these cost time in a real app. The starter already handles them; the las
 | On Linux a window that should start hidden is seen | GPUI shows every window it opens there. Hide it right after opening | `ui/mod.rs` |
 | On Windows a hidden or minimized window has the wrong size when it comes | It gets its size only when it is shown first. Set it again at that moment | `platform/windows.rs` |
 | It starts and Linux says that there is no graphics device | GPUI draws with Vulkan. The package depends on `mesa-vulkan-drivers`, which works without a graphics card | `tauri.linux.conf.json` |
+| The app ends at the start and says nothing | No graphics driver that GPUI can use. There is no window to say it in, so the system's own message box does | `platform::complain` |
 | After an update no window comes | The old arguments said "start hidden". The start after an update always shows it | `lib.rs` |
 
 ## It stands still or crashes
@@ -49,6 +50,13 @@ Each of these cost time in a real app. The starter already handles them; the las
 - **Fields of several lines** take Tab as an indent (`IndentInline`, `OutdentInline`). Catch both actions where that isn't
   wanted.
 - **A dialog lets Tab out** without `focus_trap` from `gpui_base`. When it closes, give the focus back to what opened it.
+- **A key for a field may already mean something.** Tab, Ctrl+C and the Mac menu's keys are actions, which run before a
+  field's `on_key_down`. A field that records a shortcut has to use `cx.intercept_keystrokes`.
+- **A Mac app without a menu has no Cmd+Q, Cmd+W, Cmd+H or Cmd+M.** GPUI adds none by itself (`platform::set_app_menu`).
+- **A list that opens** needs the whole keyboard: arrows, Home, End, Page Up and Down, letters, Enter and Escape. Arrows only
+  mark a row; Enter chooses.
+- **`on_focus_out` also comes when the whole window goes to the back.** A list that closes on it is gone when the person comes
+  back from another program. Ask `window.is_window_active()` first.
 - **A shortcut that is already set can't be recorded again,** because the system takes it first. Turn all of them off while the
   person records one, and on again after it, also when they cancel.
 - **Keys that are only held** (Ctrl, Shift, Fn) and a few that the system keeps come to no window as a key press. Ask for them
@@ -59,11 +67,17 @@ Each of these cost time in a real app. The starter already handles them; the las
 A GPUI element has no name or role by itself. Without them a screen reader is silent and no check can find it. Give each
 control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do that.
 
+- **An answer that comes after the person left the page is lost** when it is only told to that page. Saving, exporting and
+  checking a key report through `ui/work.rs`, which outlives the page.
+- **Text on a GPUI page can't be selected.** Give error messages a button that copies them, or support gets a photo.
+
 ## In the system around it
 
 - **Tray:** GNOME shows no tray icon without an extension. Closing must not hide the window there, or nobody gets it back
   (`tray_is_visible`). On a Mac a click opens the menu, elsewhere it opens the window, and the Mac's icon is a black
   template image.
+- **An app opened from a Mac's disk image can't replace itself.** Know it by the drive being read-only (`statfs`), not by a
+  path under `/Volumes`: other drives are there too, and people keep apps on them.
 - **A second start** has to hand its arguments to the first copy and end. On a Mac the system does it (`on_reopen`,
   `on_open_urls`), elsewhere the app itself (`single.rs`).
 - **A debug build uses the installed app's data** unless it has a folder and an identifier of its own. `npm run dev` and the

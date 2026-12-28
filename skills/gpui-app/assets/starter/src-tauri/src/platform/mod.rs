@@ -27,7 +27,7 @@ mod not_macos {
         window.hide();
     }
 
-    pub fn runs_from_download(_path: &str) -> bool {
+    pub fn runs_from_download(_program: &std::path::Path) -> bool {
         false
     }
 

@@ -45,7 +45,12 @@ async function until(what, look, ms = 15_000) {
   for (const end = Date.now() + ms; Date.now() < end; await wait(50)) if (await look().then((ok) => ok, (e) => ((seen = e.message), false))) return;
   assert.fail(`${what}${seen ? `: ${seen}` : ""}`);
 }
-const says = (area, words) => until(`the ${area} says "${words}"`, () => app.has(words, area));
+const says = (area, words) =>
+  until(`the ${area} says "${words}"`, async () => {
+    const text = await app.text(area);
+    if (!text.includes(words)) throw new Error(`it says "${text}"`);
+    return true;
+  });
 const check = async () => {
   await app.go("about");
   await app.click("Check for updates");

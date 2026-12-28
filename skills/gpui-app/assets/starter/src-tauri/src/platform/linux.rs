@@ -11,6 +11,17 @@ use x11rb::rust_connection::RustConnection;
 
 use crate::host::{AppHandle, Window};
 
+/// A message of the system, for when there is no window that could show it. Which of these programs there is depends on
+/// the desktop.
+pub fn complain(text: &str) {
+    let name = crate::names::NAME;
+    for (program, args) in [("zenity", &["--error", "--no-markup", "--title", name, "--text"][..]), ("kdialog", &["--title", name, "--error"]), ("xmessage", &["-center"]), ("notify-send", &[name])] {
+        if Command::new(program).args(args).arg(text).status().is_ok_and(|it| it.success()) {
+            break;
+        }
+    }
+}
+
 /// GNOME shows no tray icons without an extension. A window hidden there could not be opened again.
 pub fn tray_is_visible() -> bool {
     answer_soon(|| {

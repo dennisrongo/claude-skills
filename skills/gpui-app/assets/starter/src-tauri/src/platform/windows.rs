@@ -15,12 +15,18 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     VK_MENU, VK_PAUSE, VK_SCROLL, VK_SNAPSHOT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, SetForegroundWindow, SetWindowPos, ShowWindow,
-    SystemParametersInfoW, ASFW_ANY, GWL_EXSTYLE, GWL_STYLE, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_MINIMIZE,
+    AllowSetForegroundWindow, GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, MessageBoxW, SetForegroundWindow, SetWindowPos, ShowWindow,
+    SystemParametersInfoW, ASFW_ANY, GWL_EXSTYLE, GWL_STYLE, MB_ICONERROR, MB_OK, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_MINIMIZE,
     SW_RESTORE, SW_SHOW,
 };
 
 use crate::host::{AppHandle, Window};
+
+/// A message of the system, for when there is no window that could show it. Waits until it was read.
+pub fn complain(text: &str) {
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<_>>();
+    unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide(crate::names::NAME).as_ptr(), MB_OK | MB_ICONERROR) };
+}
 
 /// A folder or a web address.
 pub fn open(target: &str) -> Result<(), String> {
