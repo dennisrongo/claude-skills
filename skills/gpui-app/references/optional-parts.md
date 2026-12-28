@@ -1,0 +1,22 @@
+# Optional parts
+
+Not in the starter, because many apps don't need them. Look up the current documentation of a crate before using it, add only
+what was asked for, run `npm run licenses` after it, and give each part a test. What a part sends over the internet
+goes into the privacy sentence on the About page.
+
+| Part | Build it like this | Easy to get wrong |
+|------|--------------------|-------------------|
+| **Secrets** (API keys, a login) | The system's own store, through the crate `keyring`. The settings file only says that there is one | A Linux desktop may have no store. Then say so and ask again at the next start; don't write the secret into a file. Never log it |
+| **Database** | `rusqlite` with `bundled`, in the data folder, opened once in `AppState`. Numbered migrations in one transaction each. Copy the file before a migration | Never on the window's thread. A newer version's file must not be opened by an older app: check the number and say so |
+| **Sign-in** | The website decides who has access. The app keeps a token in the system's store, asks again once a day, and goes on for some days without internet | A check only in the app can be edited away. Let the website sign the answer and check it in the app with the public half of the key |
+| **License for some computers** | Send a hash of the machine's id with the app's name in it, and the computer's name, at sign-in. Signing out gives the place back | Changing how the hash is made turns every computer into a new one. Show the person their computers on the website, with a way to remove one |
+| **Overlay or small window** | A second window: no title bar, `focus: false`, `WindowKind::PopUp`, `inactive_frame_interval: None` | Place it in real pixels of the screen it is on, not scaled ones, when screens have different scales. Keep it inside the visible area, and remember the place as a part of the screen, not as a number |
+| **Text into other apps** | Clipboard and the paste keys, then the old clipboard back. On a Mac this needs the permission for Accessibility | The person may still hold the shortcut's own keys: wait until they are up. The permission hangs on the app's signature, so a test build with another one asks again |
+| **MCP server** | A second start of the same program with `--mcp`, which talks over stdin and stdout and asks the running app over the same way as `single.rs` | Nothing else may be written to stdout. Off by default for whatever changes data, and shown in the settings with the line to copy |
+| **Large downloads** | A time limit for the connection and for silence, none for the whole file. Go on where it stopped, check size and SHA-256, rename at the end | Progress at most a few times a second, or the window only draws numbers |
+| **Notifications** | `cx.show_system_notification`, only when the window isn't in front | On a Mac they need the bundle, and the person's permission |
+| **More languages** | All sentences in one module first, then a file for each language | Checks find things by name: let them run in one fixed language |
+| **Usage numbers** | Off until the person says yes, and only counts | It changes the privacy sentence and the website's policy too |
+
+If the user sells the app: how it is paid and who gets access belongs on the website, not in the app. The app only asks whether
+this person may use it.

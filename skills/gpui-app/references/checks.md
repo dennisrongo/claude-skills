@@ -1,0 +1,46 @@
+# Checks that use the real window
+
+`npm run test:window` starts the debug build with a data folder of its own and uses it through a small port that only debug
+builds open (`src-tauri/src/ui/drive.rs`). Nothing takes the person's mouse or keyboard, so it can run while they work.
+
+## Writing one
+
+```js
+await app.click("Settings");                              // the name people see, or a screen reader says
+await app.click({ name: "Remove", kind: "button", by: "Old note" });   // the one in the same row as "Old note"
+await app.type("Title", "Shopping");
+await app.choose("Sort by", "Newest");
+await until("it is saved", () => settings().sort === "newest");
+```
+
+`open()` in `scripts/window.mjs` starts an app and returns these:
+
+| Call | Does |
+|------|------|
+| `click(what)`, `type(field, text)`, `insert(text)`, `press("secondary-a")`, `choose(what, answer)`, `wheel(…)` | What a person does. `secondary` is Ctrl, or Command on a Mac |
+| `soon(what)`, `get(what)`, `every(what)`, `on(what)` | Waits for something, or looks once |
+| `has(words)`, `text(area)` | What can be read. The words in a button are its value, so look for them with `has`, not `soon` |
+| `front(true)` | Acts as if the window were in front. Needed for what only a window in front does, such as reading a hotkey |
+| `picture(file)` | A picture of the window. The tests take theirs when `PICTURES` is set to a folder. Linux needs ImageMagick; on a Mac the terminal must be allowed to record the screen |
+
+`what` is a name, a pattern or `{ name, kind, in, by, nth }`, where `in` is an area around it and `by` a text in the same row.
+Areas are `nav`, `main`, `dialog`, `menu`, `toast`, `aside`, or the name of a part. A row is what `kit::row` and `kit::line` make. What is out of sight is scrolled to. What lies under a dialog or
+a menu can't be reached, as for a person. A control without a name can't be found: give it one, because a screen reader
+can't find it either.
+
+A hidden window is never drawn, so nothing can be found in it: `say("shown")` is all to ask then.
+
+Wait for a result (`until`, `soon`), never for a time. Check what was saved, not only what is shown.
+
+## When it fails on one system only
+
+- **Linux without a screen:** `xvfb-run -a -s "-screen 0 1400x1000x24 -noreset" dbus-run-session -- sh -c 'openbox & npm run test:window'`.
+  Without a window manager such as `openbox` nothing can be made small, which is what closing does without a tray. Without `-noreset` the screen starts over
+  when its last window closes. GPUI needs Vulkan; `mesa-vulkan-drivers` gives it one without a graphics card.
+- **Linux under WSL:** take the Windows folders (`/mnt/…`) out of `PATH`. Looking for a program there can hang for minutes.
+  Unset `WAYLAND_DISPLAY` when the check has an X11 screen of its own.
+- **macOS:** the program must be inside a bundle, or it ends at the start. `scripts/bundle.mjs` makes one with an identifier of
+  its own, so an installed app's permissions stay.
+- **Windows:** a program that starts minimized gets its real size only when it is shown. `windows.rs` settles that.
+- **Times:** a system that is compiling at the same moment makes waits run out. Run it again alone before looking for a
+  mistake, and report both runs.

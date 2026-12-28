@@ -1,0 +1,9 @@
+{
+  "bundle": {
+    "linux": {
+      "deb": {
+        "depends": ["libxkbcommon-x11-0", "libvulkan1", "mesa-vulkan-drivers"]
+      }
+    }
+  }
+}

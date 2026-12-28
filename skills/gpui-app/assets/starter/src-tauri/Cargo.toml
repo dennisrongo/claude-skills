@@ -1,0 +1,90 @@
+[package]
+name = "{{slug}}"
+version = "0.1.0"
+description = "{{description}}"
+license = "LicenseRef-Proprietary"
+publish = false
+edition = "2021"
+rust-version = "1.101"
+default-run = "{{slug}}"
+
+[lib]
+name = "{{snake}}_lib"
+
+[[bin]]
+name = "{{slug}}"
+path = "src/main.rs"
+
+[build-dependencies]
+embed-resource = "3.0.9"
+
+# GPUI and its kit are upgraded together: the kit is made for one version of GPUI.
+[dependencies]
+gpui = "=0.3.0"
+gpui-base = "1.1.0"
+gpui-component = "1.1.0"
+gpui-kit-assets = "1.1.0"
+gpui_platform = "=0.3.0"
+global-hotkey = "0.11.0"
+raw-window-handle = "0.6.2"
+# Updates: the signature and which version is newer.
+minisign-verify = "0.3.2"
+semver = "1.0.28"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.24"
+tokio = { version = "1.55.0", features = ["sync", "rt-multi-thread", "macros", "time", "net", "io-util"] }
+log = "0.4.35"
+base64 = "0.23.1"
+dirs = "7.0.0"
+getrandom = "0.4.4"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+time = { version = "0.3.55", features = ["formatting", "local-offset", "parsing", "serde-well-known"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+# Its default is a tray through GTK, also in the list of licenses of systems that never use it.
+tray-icon = { version = "0.29.0", default-features = false }
+
+# Without font-kit there is no text. The shaders are made ready at the start, as only an extra part of Xcode could do it before.
+[target.'cfg(target_os = "macos")'.dependencies]
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"] }
+embed_plist = "1.2.2"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSControl", "NSGraphics", "NSResponder", "NSRunningApplication", "NSView", "NSWindow", "NSWorkspace", "libc", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSProcessInfo", "NSString"] }
+dispatch2 = "0.3.1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+# Without x11 the app runs there and never shows a window. Wayland lets no app hide its windows or bring them to the front;
+# the X11 that every desktop with Wayland brings along does. The tray icon talks to the desktop itself, so nothing of GTK
+# has to be installed.
+[target.'cfg(target_os = "linux")'.dependencies]
+gpui_platform = { version = "=0.3.0", features = ["x11"] }
+tray-icon = { version = "0.29.0", default-features = false, features = ["ksni"] }
+zbus = "5"
+x11rb = "0.13.2"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+time = { version = "0.3.55", features = ["macros"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+strip = true
+panic = "abort"
+# No folders of the build computer in the program: messages of a crash name the source file.
+trim-paths = "object"
+
+[profile.dev]
+debug = "line-tables-only"
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false

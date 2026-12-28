@@ -1,0 +1,30 @@
+{{name}} license
+Copyright (c) {{year}} {{company}}. All rights reserved.
+
+Yours to use
+Your license lets one person use the app, for as long as you like, on their own computers, for
+private or paid work. What you make with it belongs to you; these terms are only about the app.
+
+What is not allowed
+You may not reverse engineer, decompile or disassemble the app, or try in any other way to get at
+its source code or how it works inside, whether by hand, with software or with AI. You also may not
+change the app, build another one from its code, get around its license checks, or resell, rent,
+share or publish it.
+
+Who owns it
+You get the right to use the app, not the app itself. Its code, design and name stay the property of
+{{company}}.
+
+The only exceptions
+Some laws give you rights here that no agreement can take away, and the open-source parts listed
+under About keep their own licenses.
+
+If you break these rules
+Your license ends. You then have to stop using the app and delete every copy you have.
+
+As it is
+We work hard to make the app dependable, but it comes as it is. As far as the law allows, what we
+owe you is limited to the price you paid.
+
+The full terms
+They are at {{website}}, with refunds and everything else.
