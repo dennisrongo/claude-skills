@@ -34,6 +34,12 @@ goes into the privacy sentence on the About page.
   `_NET_WM_CM_S<screen>`, and with nobody there cut the window to its shape (`x11rb` with the feature `shape`).
 - **Something that moves all the time** is cheaper painted on one `canvas` than laid out from many elements. Draw it only while
   it moves.
+- **Empty it before it hides.** A hidden window gets no paint, so the next show flashes what was there. Draw nothing first, wait
+  until that picture is out (`cx.defer` from `render` runs after it), then hide.
+- **Measure what it shows with a width given.** A window that starts hidden has a wrong size until it is placed, and text wrapped
+  to that size gives a wrong height.
+- **Check where it is drawn with `ClientToScreen`,** not with `GetWindowRect`. The outer frame can be right while everything
+  inside is shifted by an invisible border; a check that used the frame missed 8 px for a whole version.
 - **Try it with two screens of different scale,** and with the second one unplugged. A computer with one screen proves none of it.
 
 If the user sells the app: how it is paid and who gets access belongs on the website, not in the app. The app only asks whether

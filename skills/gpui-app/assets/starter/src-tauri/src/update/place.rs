@@ -15,7 +15,8 @@ fn mark() -> String {
     format!("{}-update-", names::SLUG)
 }
 
-/// On Windows the installer still runs when the app ends, so nobody removes it then. Looks once, at the start: what is there
+/// On Windows the installer still runs when the app ends, so nobody removes it then. On a Mac an update that was cut off
+/// leaves its folder. Looks once, at the start: what is there
 /// now can't belong to an update that this app is installing. Blocks.
 pub fn remove_old_installers() {
     let mut old = old_installers(&std::env::temp_dir());
@@ -83,12 +84,21 @@ pub fn put(bytes: &[u8]) -> Result<(), Problem> {
 /// macOS asks for the name and password of someone who may do it. The old app comes back if the new one can't go there.
 #[cfg(target_os = "macos")]
 fn swap_as_admin(new: &Path, app: &Path, room: &Path) -> Result<(), Problem> {
-    const ASK: &str = r#"on run argv
-set {fresh, app, old} to {quoted form of item 1 of argv, quoted form of item 2 of argv, quoted form of item 3 of argv}
-do shell script "/bin/mv " & app & " " & old & " && { /bin/mv " & fresh & " " & app & " || { /bin/mv " & old & " " & app & "; exit 1; }; } && /bin/rm -rf " & old with administrator privileges
-end run"#;
-    let done = Command::new("/usr/bin/osascript").args(["-e", ASK]).args([new, app, &room.join("old.app")]).status().map_err(failed)?;
+    let done = swap_script(" with administrator privileges").args([new, app, &room.join("old.app")]).status().map_err(failed)?;
     done.success().then_some(()).ok_or(Problem::Refused)
+}
+
+/// `app` can't be the name of anything in it: there it is short for the word "application". What the script did counts, not
+/// whether the old app could be removed.
+#[cfg(target_os = "macos")]
+fn swap_script(allowed: &str) -> Command {
+    let script = format!(r#"on run argv
+set {{newApp, ownApp, oldApp}} to {{quoted form of item 1 of argv, quoted form of item 2 of argv, quoted form of item 3 of argv}}
+do shell script "/bin/mv " & ownApp & " " & oldApp & " && {{ /bin/mv " & newApp & " " & ownApp & " || {{ /bin/mv " & oldApp & " " & ownApp & "; exit 1; }}; }} && {{ /bin/rm -rf " & oldApp & " || true; }}"{allowed}
+end run"#);
+    let mut run = Command::new("/usr/bin/osascript");
+    run.args(["-e", &script]);
+    run
 }
 
 #[cfg(target_os = "linux")]
@@ -146,13 +156,21 @@ impl Drop for Room {
     }
 }
 
+/// A name beside the app that nothing has. What an update that was cut off left there goes, if this person may remove it.
+#[cfg(any(target_os = "macos", all(test, unix)))]
+fn free(app: &Path, what: &str) -> PathBuf {
+    let names = std::iter::once(what.to_owned()).chain((1..).map(|n| format!("{what}{n}")));
+    let mut paths = names.map(|name| app.with_extension(name));
+    paths.find(|path| {
+        let _ = std::fs::remove_dir_all(path);
+        std::fs::symlink_metadata(path).is_err()
+    }).unwrap_or_default()
+}
+
 /// The old app stands beside the new one for a moment, so there is always one of them.
 #[cfg(any(target_os = "macos", all(test, unix)))]
 fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
-    let old = app.with_extension("old");
-    let beside = app.with_extension("new");
-    let _ = std::fs::remove_dir_all(&old);
-    let _ = std::fs::remove_dir_all(&beside);
+    let (old, beside) = (free(app, "old"), free(app, "new"));
     // The download can be on another disk, and then it can only be copied.
     if std::fs::rename(new, &beside).is_err() {
         let copied = Command::new("/bin/cp").arg("-Rp").arg(new).arg(&beside).output()?;
@@ -164,6 +182,10 @@ fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
         }
     }
     let done = std::fs::rename(app, &old).and_then(|()| std::fs::rename(&beside, app).inspect_err(|_| drop(std::fs::rename(&old, app))));
+    if done.is_err() && !new.exists() {
+        // Someone who is allowed to may still put it there (`swap_as_admin`).
+        let _ = std::fs::rename(&beside, new);
+    }
     let _ = std::fs::remove_dir_all(if done.is_ok() { &old } else { &beside });
     done
 }
@@ -252,5 +274,48 @@ mod swap_tests {
         assert!(swap(&to.path().join("nothing.app"), &own).is_err());
         assert_eq!(version(&own), "1");
         assert_eq!(std::fs::read_dir(to.path()).unwrap().count(), 1);
+    }
+
+    /// The one that asks for a password, without the password.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn someone_who_may_can_put_the_new_app_there() {
+        let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (new, own, old) = (from.path().join("It's new.app"), to.path().join("An App.app"), from.path().join("old.app"));
+        app(&new, "2");
+        app(&own, "1");
+        assert!(swap_script("").args([&new, &own, &old]).status().unwrap().success());
+        assert_eq!(version(&own), "2");
+        assert!(!new.exists() && !old.exists());
+        // Without a new one, the old one comes back.
+        assert!(!swap_script("").args([&new, &own, &old]).status().unwrap().success());
+        assert_eq!(version(&own), "2");
+    }
+
+    #[test]
+    fn what_can_not_be_removed_does_not_stop_the_next_update() {
+        use std::os::unix::fs::PermissionsExt;
+        let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (new, own, left) = (from.path().join("App.app"), to.path().join("App.app"), to.path().join("App.old"));
+        app(&new, "2");
+        app(&own, "1");
+        app(&left, "0");
+        let allow = |mode| std::fs::set_permissions(left.join("Contents"), std::fs::Permissions::from_mode(mode)).unwrap();
+        allow(0o500);
+        let done = swap(&new, &own);
+        allow(0o700);
+        done.unwrap();
+        assert_eq!(version(&own), "2");
+    }
+
+    #[test]
+    fn what_could_not_be_put_there_can_be_tried_again() {
+        let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (new, own) = (from.path().join("App.app"), to.path().join("App.app"));
+        app(&new, "2");
+        // There is nothing at its place that could step aside, so the swap fails halfway.
+        assert!(swap(&new, &own).is_err());
+        assert_eq!(version(&new), "2");
+        assert_eq!(std::fs::read_dir(to.path()).unwrap().count(), 0);
     }
 }

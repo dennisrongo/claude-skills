@@ -85,6 +85,7 @@ Each of these cost time in a real app. The starter already handles them; the las
 A GPUI element has no name or role by itself. Without them a screen reader is silent and no check can find it. Give each
 control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do that.
 
+- **A change that can't be saved** looks like a switch that springs back by itself. Say that it failed, and why.
 - **An answer that comes after the person left the page is lost** when it is only told to that page. Saving, exporting and
   checking a key report through `ui/work.rs`, which outlives the page.
 - **Text on a GPUI page can't be selected** unless it is a `SelectableText` of `gpui_base`. Use it for error messages, versions
@@ -97,6 +98,8 @@ control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do t
 
 ## In the system around it
 
+- **In AppleScript `app` is a word of the language** (short for "application"), so a script that names a variable like that ends
+  with an error. The step that asks for a password is the one nobody tries: test the script without the password.
 - **Tray:** GNOME shows no tray icon without an extension. Closing must not hide the window there, or nobody gets it back
   (`tray_is_visible`). On a Mac a click opens the menu, elsewhere it opens the window, and the Mac's icon is a black
   template image.
