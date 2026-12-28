@@ -90,6 +90,8 @@ control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do t
 - **Text on a GPUI page can't be selected** unless it is a `SelectableText` of `gpui_base`. Use it for error messages, versions
   and folders, or support gets a photo. A `stop_propagation()` on mouse down anywhere above it kills the marking; to keep a
   press from what lies under a dialog, `.occlude()` is enough.
+- **Two parts with one id** stop a debug build, but only while a screen reader listens; a release build silently leaves one out.
+  Give rows an id of their own, and let the window checks run with accessibility awake.
 - **A screen reader can't press what is scrolled away** by its place. Answer the action itself (`on_a11y_action` with `Click`).
   A field that hides its text must not offer `SetValue` or its value.
 

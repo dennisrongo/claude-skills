@@ -168,13 +168,20 @@ fn swap(new: &Path, app: &Path) -> std::io::Result<()> {
     done
 }
 
-/// Only one copy of the app can be open, so the new one waits until this one is gone, a minute at most.
+/// Only one copy of the app can be open, so the new one waits until this one is gone.
 #[cfg(unix)]
 fn start_after_us(next: &mut Command) -> Result<(), Problem> {
-    const WAIT: &str = r#"n=0; while kill -0 "$0" 2>/dev/null && [ $n -lt 300 ]; do sleep 0.2; n=$((n+1)); done; exec "$@""#;
+    // The system lets go of it when this process ends, however it ends.
+    std::mem::forget(start_when_dropped(next).map_err(failed)?);
+    Ok(())
+}
+
+/// Not by asking whether the process is there: one that has ended still is, until the program that started it has looked.
+#[cfg(unix)]
+fn start_when_dropped(next: &Command) -> std::io::Result<std::process::ChildStdin> {
     let mut wait = Command::new("/bin/sh");
-    wait.args(["-c", WAIT, &std::process::id().to_string()]).arg(next.get_program()).args(next.get_args());
-    wait.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).process_group(0).spawn().map(|_| ()).map_err(failed)
+    wait.args(["-c", r#"read -r _; sleep 0.2; exec "$@" </dev/null"#, "sh"]).arg(next.get_program()).args(next.get_args());
+    wait.stdin(Stdio::piped()).process_group(0).spawn()?.stdin.take().ok_or_else(|| std::io::Error::other("no pipe"))
 }
 
 #[cfg(test)]
@@ -199,6 +206,21 @@ mod tests {
 #[cfg(all(test, unix))]
 mod swap_tests {
     use super::*;
+
+    #[test]
+    fn the_new_app_starts_when_the_old_one_is_gone() {
+        let dir = tempfile::tempdir().unwrap();
+        let there = dir.path().join("it's here");
+        let old = start_when_dropped(Command::new("/usr/bin/touch").arg(&there)).unwrap();
+        std::thread::sleep(Duration::from_millis(600));
+        assert!(!there.exists());
+        drop(old);
+        let until = std::time::Instant::now() + Duration::from_secs(10);
+        while !there.exists() {
+            assert!(std::time::Instant::now() < until);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
 
     fn app(at: &Path, version: &str) {
         std::fs::create_dir_all(at.join("Contents")).unwrap();

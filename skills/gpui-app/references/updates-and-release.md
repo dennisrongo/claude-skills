@@ -56,6 +56,8 @@ out again and signs after that. Look at `dpkg-deb -f <file> Depends` when a part
 - **Old installers stay in the temporary folder,** because the app ends before its installer does. The next start removes the
   ones with this app's own name, and only real files, because others can write to that folder too.
 - **Linux adds " (deleted)" to the program's own path** after the package was replaced. Read the path at the start.
+- **The new copy waits on a pipe for the old one to end** (`start_when_dropped`), not with `kill -0`: a process that has ended
+  still answers that until the program that started it has looked, and then the app came back up to a minute late.
 - **Save before installing.** Windows ends the app during the install.
 - **Say it once:** the first start of a new version shows that it was updated and what is new.
 - **C++ libraries keep folder names of the build computer** in their messages (`__FILE__`), which Rust's `trim-paths` doesn't
