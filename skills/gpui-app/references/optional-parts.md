@@ -26,6 +26,14 @@ goes into the privacy sentence on the About page.
 - **To remember the screen,** use a name that stays the same after a restart: on a Mac `CGDisplayModelNumber`, not the display's
   number. On X11 GPUI reports all monitors as one display; ask RandR (`x11rb` with the feature `randr`), and take the
   panels of the desktop off with `_NET_WORKAREA`, which counts for the main monitor only.
+- **Its window must not be seen around what it shows,** and `WindowBackgroundAppearance::Transparent` alone is not enough. On
+  Windows GPUI opens pop-ups without a style, and the system makes that a window with a title, whose frame and large shadow stand
+  around the see-through part: clear `WS_CAPTION | WS_THICKFRAME | WS_SYSMENU`, set `WS_POPUP`, set `DWMWA_NCRENDERING_POLICY` to
+  `DWMNCRP_DISABLED`, then `SetWindowPos` with `SWP_FRAMECHANGED`. On a Mac `setHasShadow: false`, or the system adds a shadow
+  of its own. On Linux without a compositor (plain `openbox`, some remote desktops) see-through is black: ask who owns
+  `_NET_WM_CM_S<screen>`, and with nobody there cut the window to its shape (`x11rb` with the feature `shape`).
+- **Something that moves all the time** is cheaper painted on one `canvas` than laid out from many elements. Draw it only while
+  it moves.
 - **Try it with two screens of different scale,** and with the second one unplugged. A computer with one screen proves none of it.
 
 If the user sells the app: how it is paid and who gets access belongs on the website, not in the app. The app only asks whether

@@ -32,6 +32,18 @@ A hidden window is never drawn, so nothing can be found in it: `say("shown")` is
 
 Wait for a result (`until`, `soon`), never for a time. Check what was saved, not only what is shown.
 
+## Two checks worth adding to an app that runs all day
+
+- **Does something stay behind?** Do each thing that people repeat (open a page, record, save) 60 times through `drive`, after
+  a warm-up, and compare memory, threads and handles after each quarter. Count the middle of the steps: a leak grows in every
+  quarter, a buffer that finds its size only once. When it grows by little, run it alone three times as long before looking
+  for a cause. Windows: `Get-Process` and `GetGuiResources`; macOS: `footprint`, `ps -M`, `lsof`; Linux:
+  `/proc/<pid>/smaps_rollup`, `task`, `fd`. Take a release build for memory. Stand-ins hide leaks in the real device, so try
+  the microphone or camera by itself.
+- **Is a see-through window really see-through?** Photograph the screen with a white and then a black window behind it. White
+  minus black is how much comes through each pixel: anything between the shape and the window's edge is a frame, a shadow or a
+  box. Do it in each state, at more than one scale, and after it has gone.
+
 ## When it fails on one system only
 
 - **Linux without a screen:** `xvfb-run -a -s "-screen 0 1400x1000x24 -noreset" dbus-run-session -- sh -c 'openbox & npm run test:window'`.

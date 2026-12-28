@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use gpui::prelude::*;
 use gpui::{
-    canvas, div, img, percentage, point, px, relative, Animation, AnimationExt, AnyElement, AnyView, App, Bounds, BoxShadow, Context, DispatchPhase, Div, ElementId, Entity, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, Role, ScrollHandle, SharedString, Stateful, Transformation, Window, WindowControlArea,
+    canvas, div, img, point, px, relative, Animation, AnimationExt, AnyElement, AnyView, App, Bounds, BoxShadow, Context, DispatchPhase, Div, ElementId, Entity, FocusHandle, Focusable, Hsla, KeyDownEvent, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, Role, ScrollHandle, SharedString, Stateful, TimedTransformation, Transformation, Window, WindowControlArea,
 };
 use gpui_component::input::{Input, InputState};
 
@@ -623,8 +623,9 @@ pub fn row(label: impl Into<SharedString>, about: Option<AnyElement>, control: i
     line(label, all)
 }
 
+/// It is painted once and the window turns that. An endless `Animation` would draw the whole window again for each picture.
 pub fn spinner(size: f32, color: Hsla) -> impl IntoElement {
-    icon("loader-circle", size, color).with_animation("spin", Animation::new(Duration::from_millis(900)).repeat(), |it, at| it.with_transformation(Transformation::rotate(percentage(at))))
+    icon("loader-circle", size, color).with_timed_transformation(TimedTransformation::rotation(Duration::from_millis(900), Transformation::default()).with_max_fps(30.))
 }
 
 /// Comes up from a little below.

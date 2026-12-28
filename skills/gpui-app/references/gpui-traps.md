@@ -25,7 +25,11 @@ Each of these cost time in a real app. The starter already handles them; the las
 - **The tray icon and the hotkey manager belong to the window's thread** and end when they are dropped. Keep them in a global.
 - **Quitting:** use `QuitMode::Explicit`, or the app ends when its last window closes. `on_window_should_close` returns
   `false` for an app that stays in the tray.
-- **A panic in release ends the app without a word.** The hook in `logging.rs` writes it into the error log first.
+- **A panic in release ends the app without a word.** The hook in `logging.rs` writes it into the error log first. That counts
+  for every thread, so a device that can't be opened has to be an error there, not an `expect`.
+- **What a thread or a device callback holds stays until somebody drops it.** A sound stream that was leaked to get past `Send`
+  keeps the microphone open and its threads alive. Keep it where the stop can take it, and let a worker end when its channel
+  is closed (`TryRecvError::Disconnected`), not only when it is empty.
 
 ## It draws wrongly
 
@@ -38,8 +42,13 @@ Each of these cost time in a real app. The starter already handles them; the las
 - **The root view** has to be wrapped in `gpui_component::Root`, or the kit's dialogs, fields and messages don't work.
 - **The title bar stays light on Windows** in dark mode. The system has to be told (`NativeWindow::dark`), and again when the
   computer's own setting changes.
-- **Power use when idle:** an endless animation draws all the time, also in a hidden window. Stop it when nothing happens, and
-  ask the system whether the person wants less motion.
+- **Power use:** an endless `Animation` draws the whole window again for every picture, also in a hidden window, and so does
+  `cx.notify()` on a timer. For what turns, fades or grows while something runs, use `with_timed_transformation` on an icon
+  (`kit::spinner`): it is painted once. Limit it with `with_max_fps`, stop it when nothing happens, and ask the system whether
+  the person wants less motion. In a real app this took the main window from 322 pictures in 5 seconds to 12.
+- **A shadow is twice as wide as in the design.** `blur_radius` is half of what CSS and Figma call blur.
+- **A see-through window has a frame, a shadow or a black box around it.** See "A window beside the main one" in
+  `optional-parts.md`.
 - **A window that is not in front draws less often.** For an overlay that never gets the focus, and in checks, set
   `inactive_frame_interval: None`.
 
