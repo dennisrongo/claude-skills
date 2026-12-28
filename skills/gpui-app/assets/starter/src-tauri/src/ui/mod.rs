@@ -130,6 +130,10 @@ fn start(app: AppHandle, ready: impl FnOnce() + 'static, cx: &mut App) {
 
     let show = !app.state::<AppState>().start_hidden;
     let opening = cx.open_window(options(cx, show), move |window, cx| {
+        #[cfg(windows)]
+        if let Some(native) = NativeWindow::of(window) {
+            native.follow_front();
+        }
         let main = cx.new(|cx| {
             cx.observe_window_activation(window, |_, _, cx| cx.notify()).detach();
             cx.observe_window_appearance(window, |main: &mut Main, _, cx| {

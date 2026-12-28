@@ -1,9 +1,10 @@
 use std::io;
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HWND, POINT, RECT};
+use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY};
 use windows_sys::Win32::System::Registry::{
@@ -14,10 +15,11 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC,
     VK_MENU, VK_PAUSE, VK_SCROLL, VK_SNAPSHOT,
 };
+use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, MessageBoxW, SetForegroundWindow, SetWindowPos, ShowWindow,
+    AllowSetForegroundWindow, GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, MessageBoxW, PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
     SystemParametersInfoW, ASFW_ANY, GWL_EXSTYLE, GWL_STYLE, MB_ICONERROR, MB_OK, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_MINIMIZE,
-    SW_RESTORE, SW_SHOW,
+    SW_RESTORE, SW_SHOW, WA_ACTIVE, WM_ACTIVATE, WM_APP, WM_NCACTIVATE,
 };
 
 use crate::host::{AppHandle, Window};
@@ -143,6 +145,37 @@ pub fn let_others_show() {
     unsafe { AllowSetForegroundWindow(ASFW_ANY) };
 }
 
+/// GPUI heard that the main window is in front.
+static TOLD: AtomicBool = AtomicBool::new(false);
+
+/// Our own message: look whether GPUI heard it.
+const IN_FRONT: u32 = WM_APP + 0x2a1;
+
+/// A window can become the active one of its program before Windows lets it come to the front, such as when it starts while
+/// another app is in use. Windows does not say it again then, and GPUI would tell a screen reader that nothing in the
+/// window has the keyboard.
+unsafe extern "system" fn tells_front(hwnd: HWND, message: u32, w: WPARAM, l: LPARAM, _: usize, _: usize) -> LRESULT {
+    // SAFETY: the calls only take the handle of a window that is there, and pass on what this was given.
+    unsafe {
+        let front = || GetForegroundWindow() == hwnd;
+        match message {
+            WM_ACTIVATE => TOLD.store(w & 0xffff != 0 && front(), Ordering::Relaxed),
+            // Not at once: this can come while GPUI is at work, and mostly WM_ACTIVATE is right behind it.
+            WM_NCACTIVATE if w != 0 => {
+                PostMessageW(hwnd, IN_FRONT, 0, 0);
+            }
+            IN_FRONT => {
+                if front() && !TOLD.swap(true, Ordering::Relaxed) {
+                    DefSubclassProc(hwnd, WM_ACTIVATE, WA_ACTIVE as WPARAM, 0);
+                }
+                return 0;
+            }
+            _ => {}
+        }
+        DefSubclassProc(hwnd, message, w, l)
+    }
+}
+
 /// What a window of the app can be told, from any thread. The system passes it on to the thread of the windows and waits
 /// until it is done there. A handle is only a number, and every call refuses one of a window that is gone.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -158,6 +191,16 @@ impl NativeWindow {
 
     fn hwnd(self) -> HWND {
         self.0 as HWND
+    }
+
+    /// For the main window, as soon as it is there: a screen reader hears where the keyboard is however the window came to
+    /// the front.
+    pub fn follow_front(self) {
+        // SAFETY: the window belongs to this thread, and the function it is given stays until the app ends.
+        unsafe {
+            TOLD.store(GetForegroundWindow() == self.hwnd(), Ordering::Relaxed);
+            SetWindowSubclass(self.hwnd(), Some(tells_front), 2, 0);
+        }
     }
 
     /// In the middle of the first screen, with this much room inside. GPUI only gives a window that starts hidden its place

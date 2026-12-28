@@ -95,6 +95,10 @@ control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do t
   Give rows an id of their own, and let the window checks run with accessibility awake.
 - **A screen reader can't press what is scrolled away** by its place. Answer the action itself (`on_a11y_action` with `Click`).
   A field that hides its text must not offer `SetValue` or its value.
+- **On Windows a screen reader hears of no focus at all** when the app started while another app was in use. The window was
+  the active one of its program before it came to the front, so GPUI's `WM_ACTIVATE` came too early and never again. The
+  starter's `NativeWindow::follow_front` says it once more. A check inside the app can't see this: ask UI Automation from
+  another program which element has the focus.
 
 ## In the system around it
 
