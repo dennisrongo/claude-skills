@@ -30,6 +30,12 @@ Each of these cost time in a real app. The starter already handles them; the las
 - **What a thread or a device callback holds stays until somebody drops it.** A sound stream that was leaked to get past `Send`
   keeps the microphone open and its threads alive. Keep it where the stop can take it, and let a worker end when its channel
   is closed (`TryRecvError::Disconnected`), not only when it is empty.
+- **An entity is on loan while it renders.** A helper that reads it through a global at that moment ends the app. Give such
+  helpers what they need (`&Shell`), and read globals only in handlers.
+- **A second press comes before the next picture.** `disabled` counts only once it is drawn, so set a `busy` flag in the
+  handler itself and leave when it was set already.
+- **Two quick changes to the settings lose one** when each saves the whole file it read. Send only what changed, one after the
+  other, and merge it into what is on the disk.
 
 ## It draws wrongly
 
@@ -68,6 +74,9 @@ Each of these cost time in a real app. The starter already handles them; the las
   back from another program. Ask `window.is_window_active()` first.
 - **A shortcut that is already set can't be recorded again,** because the system takes it first. Turn all of them off while the
   person records one, and on again after it, also when they cancel.
+- **Tab goes to a control that is out of sight** and the page stays where it is. A browser scrolls there, and it scrolls with
+  the arrows, Page Up and Down, Home, End and Space too; GPUI does neither. Scroll to what got the focus, and listen with
+  `observe_keystrokes`, leaving keys alone that a field or a list uses.
 - **Keys that are only held** (Ctrl, Shift, Fn) and a few that the system keeps come to no window as a key press. Ask for them
   in a loop while recording.
 
@@ -78,7 +87,11 @@ control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do t
 
 - **An answer that comes after the person left the page is lost** when it is only told to that page. Saving, exporting and
   checking a key report through `ui/work.rs`, which outlives the page.
-- **Text on a GPUI page can't be selected.** Give error messages a button that copies them, or support gets a photo.
+- **Text on a GPUI page can't be selected** unless it is a `SelectableText` of `gpui_base`. Use it for error messages, versions
+  and folders, or support gets a photo. A `stop_propagation()` on mouse down anywhere above it kills the marking; to keep a
+  press from what lies under a dialog, `.occlude()` is enough.
+- **A screen reader can't press what is scrolled away** by its place. Answer the action itself (`on_a11y_action` with `Click`).
+  A field that hides its text must not offer `SetValue` or its value.
 
 ## In the system around it
 
@@ -91,6 +104,10 @@ control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do t
   `on_open_urls`), elsewhere the app itself (`single.rs`).
 - **A debug build uses the installed app's data** unless it has a folder and an identifier of its own. `npm run dev` and the
   checks set them.
+- **A trial build with another identifier can still use the real app's data,** when the folder's name is written in the code.
+  Start it with the folder given, and look which files it has open (`lsof`, Process Explorer) before pressing anything. This
+  changed a person's settings once.
+- **On X11 the scale is read once, at the start.** Who changes it while the app runs has to start the app again.
 - **Settings:** write to a new file and rename it, or a crash leaves half of one. If the file can't be read, keep it under
   another name and start with the defaults. If it can't even be opened, because another program holds it, save nothing until
   the next start. Never write over what nobody has read.

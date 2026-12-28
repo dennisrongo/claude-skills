@@ -58,6 +58,19 @@ out again and signs after that. Look at `dpkg-deb -f <file> Depends` when a part
 - **Linux adds " (deleted)" to the program's own path** after the package was replaced. Read the path at the start.
 - **Save before installing.** Windows ends the app during the install.
 - **Say it once:** the first start of a new version shows that it was updated and what is new.
+- **C++ libraries keep folder names of the build computer** in their messages (`__FILE__`), which Rust's `trim-paths` doesn't
+  touch. Compile them with `-ffile-prefix-map` (Clang, GCC) or `/d1trimfile:` (MSVC), and clean the package once, because Cargo
+  and CMake go on using the library that they already have.
+- **A check for such folders** has to look for the folder with a separator behind it: `/root` is also in `/root.rs` and in
+  `/proc/<pid>/root`.
+
+## An app that people already have
+
+An app that was made with Tauri or Electron before can move to GPUI through its own update. What the installed copies know has
+to stay: the identifier, product name, program name, update key, address and list format, the data folder and its files, the
+installer's kind, and arguments like `--background` that a start entry holds. Let `tauri bundle` pack the new program, so the
+installer is the same one. Then prove it with real copies on each system, with a key made for the test: old to new, and new to
+newer, with settings, sign-in and downloaded files still there.
 
 Run `npm run test:installer` after changing any of this. It tries the whole way with real installers, and checks that settings
 are still there afterwards.
