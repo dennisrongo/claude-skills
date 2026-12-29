@@ -41,7 +41,13 @@ Each of these cost time in a real app. The starter already handles them; the las
 
 - **A hover look stays on the old item.** A style that is only there for some states isn't cleared for the others. Always
   give `.hover(…)`, with a look that changes nothing when it doesn't count.
+- **On Linux a window opened with `show: false` is on the screen all the same.** GPUI maps every new X11 window. A see-through
+  helper window then takes the clicks of everything under it, and an app that starts with the computer shows itself. Unmap it
+  right after opening, with an `UnmapNotify` to the root window, and check in the real app that no such window is up.
 - **A border is drawn over the children,** not under them. A child that should cover it needs an element of its own.
+- **A greyed-out button gets a rim and its text goes missing.** `opacity` fades the fill, the border and the text one by one, not
+  the finished button: a border of the fill's colour then shows as a line, and dark text fades into the fill. Leave the border
+  see-through and fade only the fill (`bg(colour.opacity(0.4))`).
 - **A scroll area grows instead of scrolling.** It has to be in a flex column, and every parent up to the fixed one needs
   `min_h_0()`.
 - **A menu or list is cut off** by the area it is in. Draw it with `deferred(anchored()…)`.

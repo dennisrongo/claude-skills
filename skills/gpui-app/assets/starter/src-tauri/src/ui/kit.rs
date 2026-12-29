@@ -301,13 +301,19 @@ impl RenderOnce for Btn {
             .when_some(self.width, |d, width| d.w(px(width)))
             .when_some(self.cut, |d, most| d.max_w(px(most)).rounded_r_none())
             .map(|d| match self.look {
-                Look::Primary => d.bg(tone.primary).border_color(tone.primary),
-                Look::Danger => d.bg(hex(RED)).border_color(hex(RED)),
+                // A border of the same colour would show as a rim as soon as the button fades: it lies over the fill.
+                Look::Primary => d.bg(tone.primary).border_color(gpui::transparent_black()),
+                Look::Danger => d.bg(hex(RED)).border_color(gpui::transparent_black()),
                 _ if self.raised => d.bg(tone.raised).border_color(tone.line).shadow(tone.float()),
                 Look::Plain => d.bg(tone.raised).border_color(tone.line),
                 Look::Quiet => d.border_color(gpui::transparent_black()).when(self.on == Some(true), |d| d.bg(tone.active)),
             })
-            .when(self.off, |d| d.opacity(if self.small { 0.35 } else { 0.4 }))
+            .when(self.off, |d| match self.look {
+                // Only the fill, or what it says fades into it.
+                Look::Primary => d.bg(tone.primary.opacity(0.4)),
+                Look::Danger => d.bg(hex(RED).opacity(0.4)),
+                _ => d.opacity(if self.small { 0.35 } else { 0.4 }),
+            })
             .when(!self.off, |d| {
                 ring(d.tab_index(0), tone).hover(|d| match self.look {
                     Look::Primary => d.opacity(0.88),
