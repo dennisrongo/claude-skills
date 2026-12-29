@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -134,5 +134,39 @@ test('gpui-app: what the skill and its references name is there', () => {
   for (const [, file] of texts.matchAll(/`((?:ui|platform)\/\w+\.rs|\w+\.rs)`/g)) assert.ok(['', 'ui'].some((at) => fs.existsSync(path.join(STARTER, 'src-tauri/src', at, file))), file);
   for (const [, file] of texts.matchAll(/`(scripts\/\w[\w.-]*\.mjs|windows\/hooks\.nsh)`/g)) {
     assert.ok(['', 'src-tauri'].some((at) => fs.existsSync(path.join(STARTER, at, file))), file);
+  }
+});
+
+const python = process.platform === 'win32' && ['python', 'py'].find((name) => spawnSync(name, ['-c', 'import struct; assert struct.calcsize("P") == 8']).status === 0);
+
+test('gpui-app: who-waits.py names both threads of a deadlock and lets the program go on', { skip: !python && 'needs Windows and 64-bit Python' }, async () => {
+  const stuck = `
+import ctypes, os, threading, time
+k = ctypes.WinDLL("kernel32"); locks = [ctypes.create_string_buffer(40) for _ in range(2)]
+for l in locks: k.InitializeCriticalSection(l)
+taken = threading.Barrier(2)
+def run(a):
+    k.EnterCriticalSection(locks[a]); taken.wait(); k.EnterCriticalSection(locks[1 - a])
+threads = [threading.Thread(target=run, args=(a,), daemon=True) for a in (0, 1)]
+for t in threads: t.start()
+time.sleep(0.5)
+print(os.getpid(), *(t.native_id for t in threads), flush=True)
+input()
+print("on", flush=True)
+os._exit(0)`;
+  const program = spawn(python, ['-c', stuck]);
+  const line = () => new Promise((done, failed) => { program.stdout.once('data', (d) => done(String(d).trim())); program.once('error', failed); });
+  try {
+    const [pid, one, two] = (await line()).split(' ');
+    const found = spawnSync(python, [path.join(SKILL, 'scripts/who-waits.py'), pid], { encoding: 'utf8', timeout: 60_000 });
+    assert.equal(found.status, 0, found.stderr);
+    for (const [waits, holds] of [[one, two], [two, one]]) {
+      assert.match(found.stdout, new RegExp(`== ${waits} [^=]*waits for ${holds}, which holds the lock`));
+    }
+    const goesOn = line();
+    program.stdin.write('\n');
+    assert.equal(await goesOn, 'on');
+  } finally {
+    program.kill();
   }
 });

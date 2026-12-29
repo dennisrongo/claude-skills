@@ -41,6 +41,14 @@ Each of these cost time in a real app. The starter already handles them; the las
 - **Two quick changes to the settings lose one** when each saves the whole file it read. Send only what changed, one after the
   other, and merge it into what is on the disk.
 
+- **Never enlarge a Windows screen capture while it is being closed.** `Direct3D11CaptureFramePool::Recreate` in the frame callback and
+  `Close` in another thread wait for each other's locks for ever, and then everything that uses the graphics card stands still, the
+  window too. It takes a window that grows at the wrong moment, so it shows as a test that hangs once in many runs. Put both behind one
+  mutex that holds the size: closing first sets it to `None`, and the callback enlarges only while it is `Some`. Prove it with a test that
+  does both at once a few hundred times, with a time limit that ends the test program.
+- **A hang is a finding: look before you stop it.** `python <skill>/scripts/who-waits.py <process id> <folder with the .pdb>` shows on
+  Windows where each thread waits and which thread holds that lock. Two threads that wait for each other are the answer.
+
 ## It draws wrongly
 
 - **A hover look stays on the old item.** A style that is only there for some states isn't cleared for the others. Always

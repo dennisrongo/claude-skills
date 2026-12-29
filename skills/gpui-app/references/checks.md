@@ -54,6 +54,9 @@ Wait for a result (`until`, `soon`), never for a time. Check what was saved, not
 - **Linux without a screen:** `xvfb-run -a -s "-screen 0 1400x1000x24 -noreset" dbus-run-session -- sh -c 'openbox & npm run test:window'`.
   Without a window manager such as `openbox` nothing can be made small, which is what closing does without a tray. Without `-noreset` the screen starts over
   when its last window closes. GPUI needs Vulkan; `mesa-vulkan-drivers` gives it one without a graphics card.
+  The window manager decides some results, so name it in the check: `openbox` for most; none at all for "nothing opens while the
+  window is away", because a manager puts the window in front and then it should open; not `xfwm4` for clicks at a place on the screen, where
+  the app draws its own shadow and everything sits about 10 px further.
 - **Linux under WSL:** take the Windows folders (`/mnt/…`) out of `PATH`. Looking for a program there can hang for minutes.
   Unset `WAYLAND_DISPLAY` when the check has an X11 screen of its own.
 - **A real GNOME desktop with Wayland, without a screen:** a WSL system or virtual machine with systemd, `gnome-shell`,
