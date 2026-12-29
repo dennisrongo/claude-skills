@@ -77,6 +77,10 @@ Each of these cost time in a real app. The starter already handles them; the las
   `optional-parts.md`.
 - **A window that is not in front draws less often.** For an overlay that never gets the focus, and in checks, set
   `inactive_frame_interval: None`.
+- **Small pictures to choose from that show a made-up example look broken** next to the real thing. Draw them with the code that draws
+  the result, from the person's own content and with the other choices already made, away from the main thread. Keep the last ones until
+  the new ones are there, wait 200 ms while something is dragged, and don't let them push the large picture out of a cache of one. Give
+  each a thin line, or a background like that of the tile makes it disappear in one of the two themes: look at both.
 
 ## It is slow
 
