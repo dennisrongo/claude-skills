@@ -37,6 +37,14 @@ On Windows the command is `node "C:/Users/<you>/.agents/skills/tidy-up/scripts/t
 export { default } from "file:///C:/Users/<you>/.agents/skills/tidy-up/scripts/tidy-check-opencode.mjs";
 ```
 
+**Never settle or archive a T3 Code thread that is not tidied up.** Its worktrees, branches and files go first; a thread that still holds dirty or unpushed work stays open, and the report says what is in it. In Claude Code, `scripts/tidy-settle.js` enforces this for `t3_thread_organize`: it refuses while a worktree of the thread, or of a thread it started, has files, or while its merged branch is still there, and it asks the user about a thread it can't check (another machine, an unreadable database) and about files in a folder that is no git worktree, such as T3 Code's scratch folder. Add it to `hooks.PreToolUse` in the same file, with the same command form as above and `tidy-settle.js` as the script:
+
+```
+{"matcher":"mcp__t3-code__t3_thread_organize","hooks":[{"type":"command","command":"node \"C:/Users/<you>/.agents/skills/tidy-up/scripts/tidy-settle.js\"","timeout":30}]}
+```
+
+It can't see a thread settled by hand in T3 Code's window or by T3 Code's own "settle after N days" setting, and Codex and OpenCode have only this written rule.
+
 ## What may be removed
 
 **What is on your Created list.** From the first step, write down each worktree, branch, scratch folder, download, extract, render, container and background process you create, with its path or PID. All of it goes.
@@ -59,7 +67,7 @@ Dirty or unpushed work is kept and reported with the reason. Don't commit or pus
 
 **Nothing is forced.** Use `git worktree remove <path>` without `--force` and `git branch -d`, with `-D` only for a branch whose PR is merged. Don't use `git clean -fdx` or `git reset --hard` to empty a tree. When git refuses, it is telling you something would be lost.
 
-**Local branches** you created go when their PR is merged or the user says so. A pushed but unmerged branch stays.
+**Local branches** go with the session, once they are in the default branch or their PR is merged. An unmerged branch stays, pushed or not, and is reported.
 
 **Processes are stopped by the PID, container id or tab you recorded**, never by image name (`taskkill /im node.exe`, `pkill node`), which would take the user's own processes too. Something the user is still looking at, such as a running dev app, is reported as `kept: <item> - in use`.
 
