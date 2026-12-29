@@ -64,7 +64,8 @@ out again and signs after that. Look at `dpkg-deb -f <file> Depends` when a part
 - **Say it once:** the first start of a new version shows that it was updated and what is new.
 - **C++ libraries keep folder names of the build computer** in their messages (`__FILE__`), which Rust's `trim-paths` doesn't
   touch. Compile them with `-ffile-prefix-map` (Clang, GCC) or `/d1trimfile:` (MSVC), and clean the package once, because Cargo
-  and CMake go on using the library that they already have.
+  and CMake go on using the library that they already have. No backslash before a closing quote
+  (`"/d1trimfile:C:\x"`, not `C:\x\"`): it swallows the quote and the options behind it. Then run a real release build.
 - **A check for such folders** has to look for the folder with a separator behind it: `/root` is also in `/root.rs` and in
   `/proc/<pid>/root`.
 - **A new Windows lacks `VCRUNTIME140.dll`,** and the app doesn't open there, while it does on every computer with developer

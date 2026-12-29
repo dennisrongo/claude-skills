@@ -96,7 +96,8 @@ make a frame faster and the computer hotter. In a real app moving a slider went 
   layout there at the start and when it changes. In a real app a window came after 12 ms instead of 255.
 - **On X11, `xdotool type` waits 12 ms after each letter,** 0.7 s for 100. Give it `--delay 0`; GTK, Qt, Tk and xterm lost nothing.
   It also loses letters that the keyboard lacks (é on a US one), because it takes them off their spare key at once. Put them on
-  spare keys yourself (`change_keyboard_mapping`) and leave them, or paste. Wait until Ctrl, Alt, Shift and Super are up first.
+  spare keys yourself (`change_keyboard_mapping`) and leave them, or paste. Always leave one
+  spare key empty: with none left, xdotool types nothing. Wait until Ctrl, Alt, Shift and Super are up first.
 - **Now and then it takes seconds, and nobody can say why.** A drive can stand still for that long, and then every open, new or
   deleted file waits. Look for files on the way between a press and its answer: remember what was found, keep a log open and
   write to it.
