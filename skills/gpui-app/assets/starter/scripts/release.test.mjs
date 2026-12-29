@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fileFor, localPaths, manifest } from "./manifest.mjs";
+import { cppFiles, fileFor, localPaths, manifest } from "./manifest.mjs";
 
 const signature = (version) => Buffer.from(`untrusted comment: a\nb\ntrusted comment: timestamp:1\tfile:x\tversion:${version}\nc`).toString("base64");
 const made = (signatures) => manifest({ name: "My App", version: "1.2.0", notes: "New", address: "https://example.invalid/app", signatures });
@@ -22,4 +22,9 @@ test("folders of the build computer are found in a program", () => {
   const asRoot = Buffer.from("/accessible/root/org/a11y\0/root/.cargo/registry/a.rs\0");
   assert.deepEqual(localPaths(asRoot, ["/root"]), ["/root/.cargo/registry/a.rs"]);
   assert.deepEqual(localPaths(asRoot.subarray(0, 25), ["/root"]), []);
+});
+
+test("a Windows program that needs Microsoft's C++ files is found", () => {
+  assert.deepEqual(cppFiles(Buffer.from("KERNEL32.dll\0VCRUNTIME140.dll\0VCRUNTIME140_1.dll\0VCRUNTIME140.dll\0")), ["VCRUNTIME140.dll", "VCRUNTIME140_1.dll"]);
+  assert.deepEqual(cppFiles(Buffer.from("KERNEL32.dll\0ucrtbase.dll\0")), []);
 });

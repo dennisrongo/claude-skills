@@ -5,7 +5,7 @@
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
-import { fileFor, localPaths, manifest } from "./manifest.mjs";
+import { cppFiles, fileFor, localPaths, manifest } from "./manifest.mjs";
 import { ADDRESS, binary, config, ENV, ID, NAME, read, root, run, rust, SLUG, target, tauri, VERSION } from "./names.mjs";
 
 const stop = (problems) => {
@@ -65,10 +65,15 @@ function build() {
   // Files of an earlier build would look like files of this one.
   for (const kind of ["nsis", "dmg", "macos", "deb"]) rmSync(path.join(made, kind), { recursive: true, force: true });
   try {
+    // A new Windows lacks Microsoft's C++ files, and an app that needs them doesn't open there. So they go into the program.
+    const flags = platform === "windows-x86_64" ? { RUSTFLAGS: `${process.env.RUSTFLAGS ?? ""} -Ctarget-feature=+crt-static`.trim() } : {};
     // Without an address the app never looks for updates.
-    run("cargo", ["build", "--release", "--locked"], { cwd: rust, env: { ...process.env, [`${ENV}_UPDATES_ADDRESS`]: `${ADDRESS}/latest.json` } });
+    run("cargo", ["build", "--release", "--locked"], { cwd: rust, env: { ...process.env, ...flags, [`${ENV}_UPDATES_ADDRESS`]: `${ADDRESS}/latest.json` } });
     const program = path.join(target, "release", binary());
-    const found = localPaths(readFileSync(program), [homedir(), root, target, process.env.CARGO_HOME]);
+    const bytes = readFileSync(program);
+    const needs = cppFiles(bytes);
+    if (needs.length) stop([`${program} needs ${needs.join(", ")}, which a new Windows doesn't have`]);
+    const found = localPaths(bytes, [homedir(), root, target, process.env.CARGO_HOME]);
     if (found.length) stop([`${program} names folders of this computer: ${found.join(", ")}`]);
     tauri(["bundle", "--ci", "--bundles", bundles, "--config", extra], { env: { ...signing, CARGO_TARGET_DIR: target, TAURI_SIGNING_PRIVATE_KEY: key } });
     collect(made);

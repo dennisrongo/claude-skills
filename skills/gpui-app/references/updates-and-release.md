@@ -65,6 +65,9 @@ out again and signs after that. Look at `dpkg-deb -f <file> Depends` when a part
   and CMake go on using the library that they already have.
 - **A check for such folders** has to look for the folder with a separator behind it: `/root` is also in `/root.rs` and in
   `/proc/<pid>/root`.
+- **A new Windows lacks `VCRUNTIME140.dll`,** and the app doesn't open there, while it does on every computer with developer
+  tools. A Tauri app has the file built in through its build script, a plain Rust program doesn't. The release script builds
+  with `+crt-static` and stops when the finished program still asks for the file.
 
 ## An app that people already have
 

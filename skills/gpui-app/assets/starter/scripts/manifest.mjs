@@ -40,3 +40,6 @@ export function localPaths(bytes, folders) {
     return at < 0 ? [] : [text.slice(at, at + 160).split(/[^\x20-\x7e]/)[0]];
   });
 }
+
+/** Microsoft's C++ files that a Windows program needs from the computer it runs on. */
+export const cppFiles = (bytes) => [...new Set(bytes.toString("latin1").match(/(VCRUNTIME|MSVCP)140\w*\.dll/gi) ?? [])];
