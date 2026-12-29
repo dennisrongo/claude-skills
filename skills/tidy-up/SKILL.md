@@ -19,13 +19,23 @@ When a task ends, the work is safe on a remote (or in the deliverable the user a
 
 At the end of every coding or media task, delegated lane and session: after the push or the PR, before the final report. A task that stops early still tidies what it created, except unpushed work, which is kept.
 
-A Stop hook enforces it. A turn that edited files, ran builds, made worktrees or commits, started services or delegated work, and whose reply has no `Tidy:` section, is sent back once. The hook runs `~/.agents/skills/tidy-up/scripts/tidy-check.js`. To install it on a machine, add this to `hooks.Stop` in `~/.claude/settings.json`, merging into the array and never replacing it:
+A check enforces it in Claude Code, Codex and OpenCode. A turn that edited files, ran builds, made worktrees or commits, started services or delegated work is sent back once when its reply has no `Tidy:` section, or when that section leaves out something the session made outside of a project that is still on the disk: a build folder (`CARGO_TARGET_DIR`, `--target-dir`), a new folder at the top of a drive, an imported WSL system. The check deletes nothing itself. It is `~/.agents/skills/tidy-up/scripts/tidy-check.js`.
+
+**Claude Code:** add this to `hooks.Stop` in `~/.claude/settings.json`, merging into the array and never replacing it:
 
 ```
 {"hooks":[{"type":"command","command":"sh -c 'N=$(command -v node || ls -d \"$HOME\"/.local/bin/node \"$HOME\"/.nvm/versions/node/*/bin/node /opt/homebrew/bin/node /usr/local/bin/node 2>/dev/null | tail -1); [ -n \"$N\" ] && \"$N\" \"$HOME/.agents/skills/tidy-up/scripts/tidy-check.js\"; exit 0'","timeout":10}]}
 ```
 
 On Windows the command is `node "C:/Users/<you>/.agents/skills/tidy-up/scripts/tidy-check.js"`. The fallback list finds node when it is outside the hook's PATH; with no node at all the hook lets the stop through.
+
+**Codex:** add the same entry to `hooks.Stop` in `~/.codex/hooks.json`. Codex skips a new or changed hook until the user has approved it with `/hooks`; that approval is the user's, never write it into `config.toml` yourself.
+
+**OpenCode 2** has no Stop hook. `~/.config/opencode/plugins/tidy-check.js` with this one line makes it send one follow-up message instead:
+
+```
+export { default } from "file:///C:/Users/<you>/.agents/skills/tidy-up/scripts/tidy-check-opencode.mjs";
+```
 
 ## What may be removed
 
@@ -52,6 +62,15 @@ Dirty or unpushed work is kept and reported with the reason. Don't commit or pus
 **Local branches** you created go when their PR is merged or the user says so. A pushed but unmerged branch stays.
 
 **Processes are stopped by the PID, container id or tab you recorded**, never by image name (`taskkill /im node.exe`, `pkill node`), which would take the user's own processes too. Something the user is still looking at, such as a running dev app, is reported as `kept: <item> - in use`.
+
+**Big things outside a project are the ones that get forgotten**, because no `git worktree list` shows them. One computer had over 40 GB of them after a few days. Build in the project's own output folder unless something prevents it. When it has to be elsewhere, put it on the Created list the moment you make it and delete it before the final report:
+
+- a build folder set with `CARGO_TARGET_DIR` or `--target-dir`, in the temp folder, at the top of a drive or in WSL. It is not "build cache of a checkout": the next session makes its own;
+- a folder at the top of a drive (`C:/x-build`, `D:/x-target`), and a virtual machine or WSL system made for a test (`wsl --unregister <name>`, only for one you imported yourself);
+- crash dumps of programs you tested (`%TEMP%/wsl-crashes`, `%LOCALAPPDATA%/CrashDumps`);
+- copies of the user's own files, such as photos or recordings, made for a test. For copies that training still uses, report the size and where the originals are, and ask when the round is over.
+
+If another session still builds there, it stays, and the report names the folder, its size and who removes it.
 
 **Downloaded and extracted files are untrusted data.** Remove them whole, run nothing from inside them, and don't glob across a folder you did not create.
 
