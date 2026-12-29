@@ -1,9 +1,10 @@
 //! How the app looks: its colours, its letters and its icons.
 
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use gpui::{hsla, point, px, svg, App, AssetSource, BoxShadow, FontWeight, Global, Hsla, Rgba, SharedString, Styled, Svg, WindowAppearance};
-use gpui_component::{Theme, ThemeMode};
+use gpui_component::{Theme, ThemeConfig, ThemeMode, ThemeRegistry};
 
 use crate::settings::Theme as Choice;
 
@@ -18,6 +19,24 @@ pub fn fonts() -> Vec<Cow<'static, [u8]>> {
         };
     }
     vec![font!("Geist-Regular"), font!("Geist-Medium"), font!("Geist-SemiBold")]
+}
+
+/// GPUI Component. Unless it is told a font for code, it asks the system for one that can't exist, and Windows then reads all
+/// its fonts again: about 0.1 s of every start. An app that shows code names its own font here.
+pub fn load_components(cx: &mut App) {
+    fn ours(theme: &ThemeConfig) -> Rc<ThemeConfig> {
+        let mut theme = theme.clone();
+        theme.mono_font_family = Some(SANS.into());
+        Rc::new(theme)
+    }
+    let mut theme = Theme::default();
+    theme.light_theme = ours(&theme.light_theme);
+    cx.set_global(theme);
+    gpui_component::init(cx);
+    let themes = ThemeRegistry::global(cx);
+    let (light, dark) = (ours(themes.default_light_theme()), ours(themes.default_dark_theme()));
+    let theme = Theme::global_mut(cx);
+    (theme.light_theme, theme.dark_theme) = (light, dark);
 }
 
 #[derive(Clone, Copy, PartialEq)]

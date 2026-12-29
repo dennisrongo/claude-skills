@@ -32,7 +32,7 @@ A hidden window is never drawn, so nothing can be found in it: `say("shown")` is
 
 Wait for a result (`until`, `soon`), never for a time. Check what was saved, not only what is shown.
 
-## Two checks worth adding to an app that runs all day
+## Three checks worth adding to an app that runs all day
 
 - **Does something stay behind?** Do each thing that people repeat (open a page, record, save) 60 times through `drive`, after
   a warm-up, and compare memory, threads and handles after each quarter. Count the middle of the steps: a leak grows in every
@@ -43,6 +43,11 @@ Wait for a result (`until`, `soon`), never for a time. Check what was saved, not
 - **Is a see-through window really see-through?** Photograph the screen with a white and then a black window behind it. White
   minus black is how much comes through each pixel: anything between the shape and the window's edge is a frame, a shadow or a
   box. Do it in each state, at more than one scale, and after it has gone.
+
+- **How long does somebody wait?** Measure from the press to the answer, for the start, for each thing people do all day, and
+  for the same with a year of data. Take the times from the app's own log in a release build, and report the middle and the
+  slowest of 15. A slow one is only the app's when the stand-ins are innocent: one that opened a file for each note it took was
+  the whole wait. To compare two builds, run them in turns.
 
 ## When it fails on one system only
 

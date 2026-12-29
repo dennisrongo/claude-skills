@@ -81,6 +81,14 @@ make a frame faster and the computer hotter. In a real app moving a slider went 
   the start.
 - **An empty place while a file opens feels slow.** Show the small picture that the library already has until the real one is there.
   In a real app something was to be seen after 49 ms instead of 216.
+- **The start reads every font of the computer,** because `gpui_component::init` looks for a font for code. Name one before it
+  (`look::load_components`): about 0.1 s less on Windows.
+- **Starting a program for each action costs 100 to 250 ms.** On a Mac `osascript` is the usual one. Turn the sound off with
+  CoreAudio, and type with key events (`CGEvent`). Which key makes which letter is only told on the main thread, so read the
+  layout there at the start and when it changes. In a real app a window came after 12 ms instead of 255.
+- **Now and then it takes seconds, and nobody can say why.** A drive can stand still for that long, and then every open, new or
+  deleted file waits. Look for files on the way between a press and its answer: remember what was found, keep a log open and
+  write to it.
 
 ## Keys and focus
 

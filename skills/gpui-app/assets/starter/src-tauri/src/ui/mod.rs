@@ -113,12 +113,12 @@ fn leave_fields_with_tab(cx: &mut App) {
 fn start(app: AppHandle, ready: impl FnOnce() + 'static, cx: &mut App) {
     // From here on, this is the thread of the windows.
     let hears = app.hears();
-    gpui_component::init(cx);
-    leave_fields_with_tab(cx);
-    platform::set_app_menu(&app, cx);
     if let Err(e) = cx.text_system().add_fonts(look::fonts()) {
         log::error!("the letters could not be read: {e}");
     }
+    look::load_components(cx);
+    leave_fields_with_tab(cx);
+    platform::set_app_menu(&app, cx);
     cx.set_app_identity(&app.identifier(), &app.name());
     cx.set_global(TheApp(app.clone()));
     look::choose(app.state::<AppState>().settings.get().theme, cx);

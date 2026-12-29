@@ -125,8 +125,7 @@ fn is_kept(about: &Metadata) -> bool {
 
 impl Log for Logger {
     fn enabled(&self, about: &Metadata) -> bool {
-        // GPUI Component looks for a font that nobody has, and GPUI complains about it at every start.
-        about.level() <= if is_ours(about) { Level::Info } else if about.target() == "gpui::text_system" { Level::Error } else { Level::Warn }
+        about.level() <= if is_ours(about) { Level::Info } else { Level::Warn }
     }
 
     fn log(&self, record: &Record) {
