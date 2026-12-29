@@ -95,6 +95,8 @@ in `scripts/window.test.mjs` that finds things by the names people see. Copy the
 
 - A field, list, menu or dialog exists already in `kit.rs` or `layer.rs`. Look there before making one.
 - Every empty, loading and failed state of the page gets a sentence that says what to do.
+- A list that can get long comes in pages of about 24, with the page bar always in sight below what scrolls. At the end of the
+  scroll nobody finds it. Messages stand above that bar.
 - Everything that can take a moment shows it, deleting and copying too. Read "Showing that something is going on" in
   `references/optional-parts.md`.
 - Look at pictures of the page in light, dark and the smallest window before saying that it is done.
