@@ -50,6 +50,8 @@ Each of these cost time in a real app. The starter already handles them; the las
   see-through and fade only the fill (`bg(colour.opacity(0.4))`).
 - **A scroll area grows instead of scrolling.** It has to be in a flex column, and every parent up to the fixed one needs
   `min_h_0()`.
+- **A scroll bar is cut where a row stays at the top.** What is painted later covers it. Give the scroll bar a layer of its own
+  over the whole area, above such rows.
 - **A menu or list is cut off** by the area it is in. Draw it with `deferred(anchored()…)`.
 - **The root view** has to be wrapped in `gpui_component::Root`, or the kit's dialogs, fields and messages don't work.
 - **The title bar stays light on Windows** in dark mode. The system has to be told (`NativeWindow::dark`), and again when the
@@ -63,6 +65,18 @@ Each of these cost time in a real app. The starter already handles them; the las
   `optional-parts.md`.
 - **A window that is not in front draws less often.** For an overlay that never gets the focus, and in checks, set
   `inactive_frame_interval: None`.
+
+## It is slow
+
+Measure with a release build, one change at a time, both orders, and processor time as well as time per frame: more threads can
+make a frame faster and the computer hotter. In a real app moving a slider went from 65 to 26 ms of processor time per step.
+
+- **More pieces than the memory can feed cost time.** Painting big pictures waits for memory, not for the processor. Try 4, 6 and
+  8 pieces, not one per core, and keep the big buffer between two pictures instead of asking the system for a new one.
+- **The first video opens late,** because the graphics card is asked for the first time. Ask for it on another thread shortly after
+  the start.
+- **An empty place while a file opens feels slow.** Show the small picture that the library already has until the real one is there.
+  In a real app something was to be seen after 49 ms instead of 216.
 
 ## Keys and focus
 
@@ -113,6 +127,9 @@ control a role and an `aria_label`; the starter's `.says(…)` and `kit.rs` do t
 - **Tray:** GNOME shows no tray icon without an extension. Closing must not hide the window there, or nobody gets it back
   (`tray_is_visible`). On a Mac a click opens the menu, elsewhere it opens the window, and the Mac's icon is a black
   template image.
+- **GNOME remembers a "no" to full screen screenshots for ever** and answers for the person from then on. Ask the portal again with
+  `interactive(true)`: GNOME's own picker is always allowed. Escape in that picker comes back as "other", not "cancelled", so
+  neither may show an error.
 - **An app opened from a Mac's disk image can't replace itself.** Know it by the drive being read-only (`statfs`), not by a
   path under `/Volumes`: other drives are there too, and people keep apps on them.
 - **A second start** has to hand its arguments to the first copy and end. On a Mac the system does it (`on_reopen`,

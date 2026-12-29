@@ -39,7 +39,9 @@ Installed apps know only these, so write them down with the user before it:
    Uploading makes a version public. Do it only when the user asked for the release.
 
 **Windows** without a certificate shows "unknown publisher" (SmartScreen). With one, set `bundle.windows.signCommand` in
-`tauri.conf.json`; it has to run before the update signature, which the release script takes care of by signing last.
+`tauri.conf.json`; it has to run before the update signature, which the release script takes care of by signing last. The command is
+run for the program, the plugins of the installer, the uninstaller and the installer. Afterwards ask `Get-AuthenticodeSignature`
+whether both files are `Valid` and have a time stamp: without one, a certificate of Azure stops counting after three days.
 
 **macOS** needs a Developer ID certificate and Apple's approval, or it refuses to open the app. The script sends the disk image
 to Apple, attaches the answer to the app and the image, packs the update file again and only then signs it. The login keychain

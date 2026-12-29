@@ -51,6 +51,12 @@ Wait for a result (`until`, `soon`), never for a time. Check what was saved, not
   when its last window closes. GPUI needs Vulkan; `mesa-vulkan-drivers` gives it one without a graphics card.
 - **Linux under WSL:** take the Windows folders (`/mnt/…`) out of `PATH`. Looking for a program there can hang for minutes.
   Unset `WAYLAND_DISPLAY` when the check has an X11 screen of its own.
+- **A real GNOME desktop with Wayland, without a screen:** a WSL system or virtual machine with systemd, `gnome-shell`,
+  `ubuntu-session`, `xdg-desktop-portal-gnome` and `pkexec`, a user with a password, then
+  `systemctl start gnome-headless-session@<user>`. In WSL `/tmp/.X11-unix` is a read-only mount: unmount it and make it again first,
+  and keep some `wsl` command running, or the system is shut down. Set `org.gnome.desktop.session idle-delay` to 0, or it locks itself.
+  `scripts/gnome-hand.py` clicks, types and takes pictures there. This finds what Xvfb can't: the tray, the portal's questions,
+  and the password question in the middle of an update.
 - **macOS:** the program must be inside a bundle, or it ends at the start. `scripts/bundle.mjs` makes one with an identifier of
   its own, so an installed app's permissions stay.
 - **Windows:** a program that starts minimized gets its real size only when it is shown. `windows.rs` settles that.
