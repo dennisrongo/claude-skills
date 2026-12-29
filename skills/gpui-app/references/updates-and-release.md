@@ -69,6 +69,26 @@ out again and signs after that. Look at `dpkg-deb -f <file> Depends` when a part
   tools. A Tauri app has the file built in through its build script, a plain Rust program doesn't. The release script builds
   with `+crt-static` and stops when the finished program still asks for the file.
 
+## The oldest systems
+
+A package that installs on an older system can still refuse to open there, and no computer of a developer shows it.
+
+- **Linux:** a program asks for the C library of the system it was built on. The release script says which one that is. For
+  Ubuntu 22.04 and newer, build in Ubuntu 22.04. Without Docker or root, `ubuntu-base-22.04` unpacked to a folder and entered
+  with `bwrap --unshare-user` is enough. Libraries that Cargo downloads ready-made count too: `objdump -T <file> | grep GLIBC_`.
+- **Linux libraries inside the package** (`/usr/lib/<app>`): link the program with
+  `-Wl,--disable-new-dtags,-rpath,$ORIGIN/../lib/<app>`. The newer kind of rpath doesn't count for what those libraries need
+  themselves. `ldd` on such a library alone says "not found" and proves nothing; look at `ldd` of the program.
+- **Try the package** in containers of each system, installed with `apt-get install --no-install-recommends ./app.deb` and
+  opened under Xvfb with `mesa-vulkan-drivers` added after the needs were checked.
+- **macOS:** the deployment target alone is not enough. A C or C++ library that turns on a newer interface itself gets a weak
+  symbol, which is address 0 on an older macOS, and the app ends when it is called. `nm -m -u <program> | grep weak` lists them.
+  `-C target-cpu=native` in a Cargo config makes the app for the chip of the build computer.
+- **Cargo and CMake go on using a C library that was compiled with other flags.** Clean that package when the flags change.
+- **An older macOS to try it on** is a virtual machine (`tart` runs macOS 12 and newer on Apple silicon). Its graphics driver
+  can get stuck when windows open and close quickly; then even `kill -9` doesn't end the app, and only a restart of the machine
+  helps. Run the checks there one at a time.
+
 ## An app that people already have
 
 An app that was made with Tauri or Electron before can move to GPUI through its own update. What the installed copies know has

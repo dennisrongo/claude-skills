@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cppFiles, fileFor, localPaths, manifest } from "./manifest.mjs";
+import { cppFiles, fileFor, localPaths, manifest, newestGlibc } from "./manifest.mjs";
 
 const signature = (version) => Buffer.from(`untrusted comment: a\nb\ntrusted comment: timestamp:1\tfile:x\tversion:${version}\nc`).toString("base64");
 const made = (signatures) => manifest({ name: "My App", version: "1.2.0", notes: "New", address: "https://example.invalid/app", signatures });
@@ -27,4 +27,9 @@ test("folders of the build computer are found in a program", () => {
 test("a Windows program that needs Microsoft's C++ files is found", () => {
   assert.deepEqual(cppFiles(Buffer.from("KERNEL32.dll\0VCRUNTIME140.dll\0VCRUNTIME140_1.dll\0VCRUNTIME140.dll\0")), ["VCRUNTIME140.dll", "VCRUNTIME140_1.dll"]);
   assert.deepEqual(cppFiles(Buffer.from("KERNEL32.dll\0ucrtbase.dll\0")), []);
+});
+
+test("the oldest Linux for a program is read from it", () => {
+  assert.equal(newestGlibc(Buffer.from("GLIBC_2.9\0GLIBC_2.39\0GLIBC_2.4\0")), "2.39");
+  assert.equal(newestGlibc(Buffer.from("GLIBC_PRIVATE\0")), undefined);
 });

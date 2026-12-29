@@ -43,3 +43,9 @@ export function localPaths(bytes, folders) {
 
 /** Microsoft's C++ files that a Windows program needs from the computer it runs on. */
 export const cppFiles = (bytes) => [...new Set(bytes.toString("latin1").match(/(VCRUNTIME|MSVCP)140\w*\.dll/gi) ?? [])];
+
+/** The newest version of Linux's C library that a program asks for, as "2.39". A system with an older one doesn't start it. */
+export function newestGlibc(bytes) {
+  const minors = [...bytes.toString("latin1").matchAll(/GLIBC_2\.(\d+)/g)].map((it) => Number(it[1]));
+  return minors.length ? `2.${Math.max(...minors)}` : undefined;
+}
