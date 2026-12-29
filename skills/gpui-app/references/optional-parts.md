@@ -41,6 +41,12 @@ goes into the privacy sentence on the About page.
   to that size gives a wrong height.
 - **Check where it is drawn with `ClientToScreen`,** not with `GetWindowRect`. The outer frame can be right while everything
   inside is shifted by an invisible border; a check that used the frame missed 8 px for a whole version.
+- **If all of it moves the window (`WindowControlArea::Drag`), every button in it needs `.occlude()`,** like in the header (see "The
+  top edge without a bar" below). Without it, Windows swallows the first presses and only a quick second one gets
+  through: "the button needs a few clicks". A check that presses inside of the app never notices. Ask the window with
+  `WM_NCHITTEST` for the middle of every button in every state (1 is right, 2 moves the window), and press once with the real mouse.
+- **A list or menu opens in the window that draws the layer,** which is the main one. Remember the window of each list, and let the
+  other window draw its own lists and hand its keys to them first.
 - **Try it with two screens of different scale,** and with the second one unplugged. A computer with one screen proves none of it.
 
 If the user sells the app: how it is paid and who gets access belongs on the website, not in the app. The app only asks whether
