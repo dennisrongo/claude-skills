@@ -34,6 +34,10 @@ Each of these cost time in a real app. The starter already handles them; the las
   helpers what they need (`&Shell`), and read globals only in handlers.
 - **A second press comes before the next picture.** `disabled` counts only once it is drawn, so set a `busy` flag in the
   handler itself and leave when it was set already.
+- **`observe` tells only what changes from now on.** `open_window` makes its window a few turns later, so an answer that was
+  asked for at the start can be there before the view that observes it, and then nobody tells it again. In a real app the window
+  stayed hidden in about 1 of 45 starts, only on a busy computer. Let `render` read the state, or look once right after
+  observing (`cx.defer_in(window, …)`), and check it with a build that opens the window half a second late.
 - **Two quick changes to the settings lose one** when each saves the whole file it read. Send only what changed, one after the
   other, and merge it into what is on the disk.
 
