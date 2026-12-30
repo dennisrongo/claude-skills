@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
+use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAKED, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY};
 use windows_sys::Win32::System::Registry::{
     RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_SZ, RRF_NOEXPAND, RRF_RT_ANY,
@@ -17,9 +17,9 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, GetForegroundWindow, GetWindowLongPtrW, IsIconic, IsWindowVisible, MessageBoxW, PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
-    SystemParametersInfoW, ASFW_ANY, GWL_EXSTYLE, GWL_STYLE, MB_ICONERROR, MB_OK, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_MINIMIZE,
-    SW_RESTORE, SW_SHOW, WA_ACTIVE, WM_ACTIVATE, WM_APP, WM_NCACTIVATE,
+    AllowSetForegroundWindow, EnumWindows, GetForegroundWindow, GetShellWindow, GetWindow, GetWindowLongPtrW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MessageBoxW, PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow,
+    SystemParametersInfoW, ASFW_ANY, GWL_EXSTYLE, GWL_STYLE, GW_OWNER, MB_ICONERROR, MB_OK, SPI_GETCLIENTAREAANIMATION, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_MINIMIZE,
+    SW_RESTORE, SW_SHOW, WA_ACTIVE, WM_ACTIVATE, WM_APP, WM_NCACTIVATE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
 };
 
 use crate::host::{AppHandle, Window};
@@ -248,8 +248,15 @@ impl Window {
         self.native.command(SW_SHOW);
     }
 
+    /// Windows leaves the keyboard with a hidden window when no other one asks for it, and what is typed then gets lost.
     pub fn hide(&self) {
         self.native.command(SW_HIDE);
+        // SAFETY: takes nothing, and a handle that is no longer valid is refused.
+        unsafe {
+            if GetForegroundWindow() == self.native.hwnd() {
+                SetForegroundWindow(next());
+            }
+        }
     }
 
     pub fn is_visible(&self) -> bool {
@@ -285,6 +292,32 @@ impl Window {
             SendInput(2, keys.as_ptr(), size_of::<INPUT>() as i32);
             SetForegroundWindow(hwnd);
         }
+    }
+}
+
+/// The window that someone was in before this app: the highest one that is no overlay and belongs to a program with a
+/// taskbar button. The desktop, when there is none.
+fn next() -> HWND {
+    unsafe extern "system" fn one(hwnd: HWND, found: LPARAM) -> i32 {
+        // SAFETY: Windows gives a valid window, `found` is the place that `next` holds on to, and the size is the one of the number.
+        unsafe {
+            let (mut id, mut cloaked) = (0, 0u32);
+            GetWindowThreadProcessId(hwnd, &mut id);
+            let more = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+            let used = id != std::process::id() && IsWindowVisible(hwnd) != 0 && IsIconic(hwnd) == 0 && more & (WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE) == 0 && GetWindow(hwnd, GW_OWNER).is_null();
+            // On another desktop, or an app that Windows holds ready.
+            if !used || (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED as u32, (&raw mut cloaked).cast(), 4) == 0 && cloaked != 0) {
+                return 1;
+            }
+            *(found as *mut isize) = hwnd as isize;
+        }
+        0
+    }
+    let mut found = 0isize;
+    // SAFETY: the function and the place it writes to stay until the call is over.
+    unsafe {
+        EnumWindows(Some(one), (&raw mut found) as LPARAM);
+        if found == 0 { GetShellWindow() } else { found as HWND }
     }
 }
 

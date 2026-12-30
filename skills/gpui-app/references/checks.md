@@ -31,6 +31,9 @@ can't find it either.
 A hidden window is never drawn, so nothing can be found in it: `say("shown")` is all to ask then.
 
 Wait for a result (`until`, `soon`), never for a time. Check what was saved, not only what is shown.
+- **A stand-in for another program has to refuse what the real one refuses.** One that answered every question hid that the real
+  program takes an id only on the connection that was told about it, so every picture was missing in real use. Try the real one once,
+  copy each refusal you see into the stand-in, and look at the check fail before you fix the app.
 
 ## Three checks worth adding to an app that runs all day
 
@@ -68,5 +71,7 @@ Wait for a result (`until`, `soon`), never for a time. Check what was saved, not
 - **macOS:** the program must be inside a bundle, or it ends at the start. `scripts/bundle.mjs` makes one with an identifier of
   its own, so an installed app's permissions stay.
 - **Windows:** a program that starts minimized gets its real size only when it is shown. `windows.rs` settles that.
+- **Windows:** a running check holds the program's file, so a build beside it fails with "Access is denied", and the check goes on with
+  the old program. Never build and check at the same time, and compare the file's time with the last change before believing a pass.
 - **Times:** a system that is compiling at the same moment makes waits run out. Run it again alone before looking for a
   mistake, and report both runs.

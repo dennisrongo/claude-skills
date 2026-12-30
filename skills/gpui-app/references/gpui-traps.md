@@ -32,6 +32,8 @@ Each of these cost time in a real app. The starter already handles them; the las
   is closed (`TryRecvError::Disconnected`), not only when it is empty.
 - **An entity is on loan while it renders.** A helper that reads it through a global at that moment ends the app. Give such
   helpers what they need (`&Shell`), and read globals only in handlers.
+- **From inside a click or key handler, `window.update` does nothing.** GPUI has that window on loan until the handler is over, and
+  the error is easy to miss: a field that should be emptied keeps its text. Do it in `cx.defer(…)`.
 - **A second press comes before the next picture.** `disabled` counts only once it is drawn, so set a `busy` flag in the
   handler itself and leave when it was set already.
 - **`observe` tells only what changes from now on.** `open_window` makes its window a few turns later, so an answer that was
@@ -112,6 +114,13 @@ make a frame faster and the computer hotter. In a real app moving a slider went 
   `gpui_component::init`.
 - **Fields of several lines** take Tab as an indent (`IndentInline`, `OutdentInline`). Catch both actions where that isn't
   wanted.
+- **With `submit_on_enter(true)` Enter can still type a line break.** The field passes the action on, and when nobody stops it, the
+  window types the key's own letter. When sending fails and the text stays, it has an empty line then. Put the field into a
+  `div` with `.on_action(|_: &Enter, _, cx| cx.stop_propagation())`.
+- **On Windows a hidden window can keep the keyboard,** and what someone types next goes nowhere. It happens when the window was
+  opened with a shortcut and no other one asks for the keyboard. `Window::hide` in the starter gives it to the window below.
+  When the app remembers who was in front, give it back *before* hiding: only the app in front may. Checks that keep their
+  window at the back can't see this, so press the real shortcuts once and record who has the keyboard (`GetForegroundWindow`).
 - **A dialog lets Tab out** without `focus_trap` from `gpui_base`. When it closes, give the focus back to what opened it.
 - **A key for a field may already mean something.** Tab, Ctrl+C and the Mac menu's keys are actions, which run before a
   field's `on_key_down`. A field that records a shortcut has to use `cx.intercept_keystrokes`.
