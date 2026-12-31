@@ -62,7 +62,7 @@ An agent link is not needed to see sessions. What each pairing needs, with the c
 ## Limits
 
 - **A pairing link is a password.** Never print a link or code in the chat, a log or a commit. `t3-pair.ps1` mints and opens in one step so the link stays inside the process.
-- **Don't run `t3 pair --tailscale`** on a host whose Tailscale Serve port 443 serves something else, because it republishes on 443. Combine the code with the existing origin instead.
+- **Name the port when 443 is taken.** Plain `t3 pair --tailscale` always tries 443 and stops with `ServePortOccupiedError` when another service has it. Use the port `tailscale serve status` shows for T3 Code: `t3 pair --tailscale --tailscale-serve-port 8443`. Never move the other service. `t3 pair` prints the code twice (`Pairing URL:` and the encoded `App link:`, as `token%3D`), so hide both when showing its output.
 
 ## What the scripts guarantee
 
