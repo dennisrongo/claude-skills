@@ -25,6 +25,7 @@ Ask one question at a time with `AskUserQuestion`: 2–4 mutually exclusive opti
 
 - **Ask only questions that fork the design or the docs.** "Should we handle payment API failures?" moves nothing. "When the payment API fails mid-checkout, does the order persist as `PaymentPending` with a retry worker, or roll back entirely?" decides a status and a background job.
 - **Read before asking.** If the code answers it, open the file. Don't build a question or an objection on code you haven't read this session.
+- **Test the plan with invented scenarios.** Make up a concrete situation that the text doesn't cover and ask what happens: "Two users press Cancel on the same order at the same moment. Who wins, and what does the other one see?" A named case finds gaps that "any edge cases?" doesn't.
 - **Hold the terminology.** Check every noun and verb against the glossary. When a word is vague or overloaded ("account", "cancel"), offer the canonical terms and get a choice.
 - **Cite every objection**: the `CONTEXT.md` term, ADR number or `file:line` it conflicts with. No conflicts is a valid result.
 - **Yield on preference, not on facts.** If an answer contradicts a documented decision or cited code, present the conflict once more with the citation. If the user still overrules it, record their call and move on.

@@ -40,7 +40,7 @@ Record "none found" for anything missing. If the repo was scaffolded with `dotne
 
 Run this only when there is a real design choice the codebase doesn't settle and you can name the axis in one sentence, such as "an `OrderAuditLog` table vs. two columns on `Orders`" or "sync response vs. background job plus status endpoint". Otherwise write a single plan.
 
-Spawn two `general-purpose` agents in one message. Each gets the Phase 1 answers, the Phase 2 findings, the axis and one side to defend, and returns the plan contents below with the case for its side on this codebase, justifying any pattern that has no precedent. Without sub-agents, draft both yourself. Compare them (three things each does better), then present only the plan you recommend, ending with: **"Considered alternative: `<approach B name>`. Rejected because `<one-line reason>`."**
+Spawn two `general-purpose` agents in one message. Each gets the Phase 1 answers, the Phase 2 findings, the axis and one side to defend, and returns the plan contents below in at most 700 words, with the case for its side on this codebase, justifying any pattern that has no precedent. Without sub-agents, draft both yourself. Compare them (three things each does better), then present only the plan you recommend, ending with: **"Considered alternative: `<approach B name>`. Rejected because `<one-line reason>`."**
 
 ### Plan contents
 
@@ -78,7 +78,9 @@ The user runs every migration. This holds even if they ask you to run it here: d
 
 ## Phase 6 — Verify and report
 
-Run the affected test projects and the build. On a failure, fix what the error names and rerun; if the same check fails twice, stop and report the failing output verbatim. Don't delete, skip or loosen a test to get green. A result you did not observe is `not run`.
+Run the affected test projects and the build. On a failure, read the error, change the one thing it points to and rerun, because two changes at once hide which one worked; if the same check fails twice, stop and report the failing output verbatim. Don't delete, skip or loosen a test to get green. A result you did not observe is `not run`.
+
+Then search your own diff for what the build left behind: debug output, commented-out or unused code, scratch files. Remove it and rerun the tests if code changed.
 
 ```
 Files created: <paths, or "none">
