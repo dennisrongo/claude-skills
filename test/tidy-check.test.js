@@ -51,6 +51,8 @@ test('tidy-check wants a new report when something changed after the last one', 
 
 test('tidy-check lets read-only turns and the second stop through', () => {
   assert.equal(blocked([runs('git status'), says('Clean.')]), false);
+  assert.equal(blocked([runs('git -C "my repo" status'), says('Clean.')]), false);
+  assert.equal(blocked([runs('git -C "my repo" -c user.name=x commit -m x'), says('Done.')]), true);
   assert.equal(blocked([runs('mkdir out'), says('Done.')], { stop_hook_active: true }), false);
 });
 
@@ -100,6 +102,47 @@ test('tidy-check wants an imported WSL system named', () => {
   fs.writeFileSync(path.join(distro, 'ext4.vhdx'), '');
   const run = runs(`wsl --import trial "${distro}" base.tar`);
   assert.match(reasonFor([run, says('Tidy:\n- removed: none')]), /WSL system/);
+});
+
+test('tidy-check wants a worktree removed or named', () => {
+  const tree = path.join(dir, 'tree').replace(/\\/g, '/');
+  fs.mkdirSync(tree);
+  fs.writeFileSync(path.join(tree, '.git'), 'gitdir: elsewhere');
+  const run = runs(`git -C repo worktree add -b trial "${tree}" origin/main`);
+  assert.match(reasonFor([run, says('Tidy:\n- removed: none')]) || '', /tree \(git worktree\)/);
+  assert.equal(blocked([run, says(`Tidy:\n- kept: ${tree} - unpushed`)]), false);
+  fs.rmSync(tree, { recursive: true });
+  assert.equal(blocked([run, says('Tidy:\n- removed: the worktree')]), false);
+});
+
+test('tidy-check wants a new folder in /tmp named, not an older one', { skip: process.platform === 'win32' }, () => {
+  const made = fs.mkdtempSync('/tmp/tidy-check-new-');
+  try {
+    const at = (offset) => ({ ...runs(`git clone https://example.invalid/x ${made}/x`), timestamp: new Date(Date.now() + offset).toISOString() });
+    const report = says('Tidy:\n- removed: none');
+    assert.match(reasonFor([at(-60000), report]) || '', /tidy-check-new-\w+ \(new folder/);
+    assert.equal(blocked([at(-60000), says(`Tidy:\n- kept: ${made} - in use`)]), false);
+    assert.equal(blocked([at(60000), report]), false);
+    assert.equal(blocked([{ ...runs(`ls ${made}`), timestamp: at(-60000).timestamp }, runs('mkdir out'), report]), false);
+  } finally {
+    fs.rmSync(made, { recursive: true, force: true });
+  }
+});
+
+test('tidy-check wants a big scratch folder of the session named', () => {
+  const scratch = path.join(dir, 'claude', path.basename(dir), 'session', 'scratchpad');
+  fs.mkdirSync(scratch, { recursive: true });
+  fs.writeFileSync(path.join(scratch, 'a.bin'), Buffer.alloc(2048));
+  const saved = { ...process.env };
+  Object.assign(process.env, { TMPDIR: dir, TEMP: dir, TMP: dir, TIDY_SCRATCH_LIMIT: '1024' });
+  try {
+    const turn = [runs('mkdir out'), says('Tidy:\n- removed: none')];
+    assert.match(reasonFor(turn) || '', /scratchpad \(scratch folder of this session\)/);
+    process.env.TIDY_SCRATCH_LIMIT = '4096';
+    assert.equal(blocked(turn), false);
+  } finally {
+    for (const k of ['TMPDIR', 'TEMP', 'TMP', 'TIDY_SCRATCH_LIMIT']) if (k in saved) process.env[k] = saved[k]; else delete process.env[k];
+  }
 });
 
 test('tidy-check reads Codex sessions', () => {

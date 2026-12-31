@@ -6,8 +6,9 @@
 // "Tidy:" report, the session used a tool that creates or changes something (file edits, worktrees, commits, builds,
 // installs, background services, delegated or remote work) and
 //   - the final message has no "Tidy:" section, or
-//   - it has one, but a build folder outside a checkout (CARGO_TARGET_DIR, --target-dir), a new folder at the top of
-//     a drive or an imported WSL system is still on the disk and not named in it.
+//   - it has one, but a build folder outside a checkout (CARGO_TARGET_DIR, --target-dir), a git worktree, a new folder
+//     at the top of a drive or in the temp folder, an imported WSL system or a big scratch folder of the session is
+//     still on the disk and not named in it.
 // It never deletes anything. Read-only sessions and plain Q&A pass. Fails open: any error lets the stop through.
 // Lives in claude-skills/skills/tidy-up/scripts/ so every machine gets it with git pull; SKILL.md, "When it runs",
 // says how each agent runs it. OpenCode uses the same `decide` through tidy-check-opencode.mjs.
@@ -18,7 +19,7 @@ const path = require("path");
 
 const CHANGING_TOOLS = /^(Edit|Write|NotebookEdit|EnterWorktree)$|^(edit|write|patch|apply_patch)$|delegate_task|t3_thread_send|t3_thread_launch|create_threads|preview_open|device_open/;
 const CHANGING_BASH =
-  /\bgit\s+(worktree\s+add|commit|clone|checkout\s+-b|switch\s+-c|branch\s+\S|stash)|\b(mkdir|cp|mv|curl\s.*-[oO]|wget|unzip|tar\s+-?x|7z\s+x)\b|\b(cargo\s+(build|test|run|clean)|npm\s+(ci|install|i|run)|npx|pnpm|yarn|bun|pip\s+install|tauri|ffmpeg|docker\s+(run|compose|build))\b|\b(systemd-run|nohup|setsid|start-process|new-item|set-content|out-file|copy-item)\b|\bwsl(\.exe)?\s+--import\b|\bssh\s|[^2&]>\s*[^&\s]/i;
+  /\bgit\s+(?:-[Cc]\s+(?:"[^"]*"|'[^']*'|\S+)\s+)*(worktree\s+add|commit|clone|checkout\s+-b|switch\s+-c|branch\s+\S|stash)|\b(mkdir|cp|mv|curl\s.*-[oO]|wget|unzip|tar\s+-?x|7z\s+x)\b|\b(cargo\s+(build|test|run|clean)|npm\s+(ci|install|i|run)|npx|pnpm|yarn|bun|pip\s+install|tauri|ffmpeg|docker\s+(run|compose|build))\b|\b(systemd-run|nohup|setsid|start-process|new-item|set-content|out-file|copy-item)\b|\bwsl(\.exe)?\s+--import\b|\bssh\s|[^2&]>\s*[^&\s]/i;
 
 // The report's title: "Tidy:" at the start of a line (bold or not), or a heading, with or without the colon.
 const TIDY_REPORT = /(^|\n)\s*(?:(?:#{1,6}\s+)?\**Tidy\**\s*:|#{1,6}\s+\**Tidy\**\s*(?:\n|$))/;
@@ -53,6 +54,41 @@ function insideCheckout(dir) {
   }
 }
 
+// The folder right below /tmp or an external drive that a path is in; Claude Code's own /tmp/claude-<uid> is not one.
+const UNIX_TOP = /^(?:(?:\/private)?(?:\/var)?\/tmp|\/Volumes\/[^/]+|\/mnt\/[^/]+|\/media\/[^/]+\/[^/]+)\/(?!claude(?:-\d+)?(?:\/|$))[^/]+/;
+
+const SCRATCH_LIMIT = Number(process.env.TIDY_SCRATCH_LIMIT) || 50 * 1024 * 1024;
+
+// Whether the files in a folder add up to more than the limit. Stops looking at the limit or after 20,000 entries.
+function isBig(folder) {
+  let bytes = 0;
+  let seen = 0;
+  const todo = [folder];
+  while (todo.length) {
+    const at = todo.pop();
+    let entries = [];
+    try { entries = fs.readdirSync(at, { withFileTypes: true }); } catch { /* gone or not ours */ }
+    for (const e of entries) {
+      if (++seen > 20000) return true;
+      const p = path.join(at, e.name);
+      if (e.isDirectory()) todo.push(p);
+      else if (e.isFile()) try { bytes += fs.statSync(p).size; } catch { /* gone */ }
+      if (bytes > SCRATCH_LIMIT) return true;
+    }
+  }
+  return false;
+}
+
+// Claude Code's scratch folder of this session, when it is big: <temp>/claude-<uid>/<project>/<session>/scratchpad.
+function bigScratch(transcript) {
+  const own = path.join(path.basename(path.dirname(transcript)), path.basename(transcript, ".jsonl"), "scratchpad");
+  const uid = process.getuid ? process.getuid() : null;
+  const roots = [path.join(os.tmpdir(), "claude")];
+  if (uid !== null) roots.push(path.join(os.tmpdir(), `claude-${uid}`), `/private/tmp/claude-${uid}`, `/tmp/claude-${uid}`);
+  const dir = roots.map((root) => path.join(root, own)).find((d) => fs.existsSync(d));
+  return dir && isBig(dir) ? [{ dir, raw: dir, what: "scratch folder of this session" }] : [];
+}
+
 const WORD = `("[^"]+"|'[^']+'|[^\\s;&|)\`"',]+)`;
 
 // What these commands made outside of a project and what is still on the disk: [{ dir, raw, what }].
@@ -70,6 +106,14 @@ function leftovers(commands, startedAt) {
       add(m[1], "build folder", (dir) => has("CACHEDIR.TAG", ".rustc_info.json")(dir) && !insideCheckout(dir));
     for (const m of command.matchAll(new RegExp(`\\bwsl(?:\\.exe)?\\s+--import\\s+${WORD}\\s+${WORD}`, "gi")))
       add(m[2], "WSL system", has("ext4.vhdx"));
+    for (const m of command.matchAll(/\bworktree\s+add\b([^;&|\n]*)/g))
+      for (const w of m[1].match(new RegExp(WORD, "g")) || [])
+        add(w, "git worktree", (dir) => fs.statSync(path.join(dir, ".git"), { throwIfNoEntry: false })?.isFile());
+    if (process.platform !== "win32" && startedAt && CHANGING_BASH.test(command))
+      for (const w of command.match(new RegExp(WORD, "g")) || []) {
+        const top = (localPath(w) || "").match(UNIX_TOP);
+        if (top) add(top[0], "new folder in the temp folder or on a drive", (dir) => fs.statSync(dir).birthtimeMs >= startedAt);
+      }
     // Only a folder that is newer than the session: `mkdir -p` also names folders that were there before.
     for (const m of command.matchAll(/\b(?:mkdir|new-item)\b([^;&|\n]*)/gi))
       for (const w of m[1].match(new RegExp(WORD, "g")) || []) {
@@ -89,8 +133,8 @@ function named(report, { dir, raw }) {
   return false;
 }
 
-// steps: [{ text, changed, commands }] in order. Returns why the turn may not end yet, or null.
-function decide(steps, startedAt) {
+// steps: [{ text, changed, commands }] in order; others: leftovers that no command shows. Returns why the turn may not end yet, or null.
+function decide(steps, startedAt, others = []) {
   let changed = false;
   let covered = false; // the last report followed a change
   let lastText = "";
@@ -104,7 +148,7 @@ function decide(steps, startedAt) {
   const at = lastText.search(TIDY_REPORT);
   if (at < 0) return changed ? NO_REPORT : null;
   if (!changed && !covered) return null;
-  const open = leftovers(commands, startedAt).filter((l) => !named(lastText.slice(at), l));
+  const open = [...leftovers(commands, startedAt), ...others].filter((l) => !named(lastText.slice(at), l));
   if (!open.length) return null;
   return (
     "The Tidy report leaves out what this session made outside of a project and what is still on the disk:\n" +
@@ -161,7 +205,7 @@ function main(raw) {
   const last = input.last_assistant_message;
   const seen = steps.filter((s) => s.text && s.text.trim()).pop();
   if (last && last.trim() && (!seen || seen.text.trim() !== last.trim())) steps.push(step(last, false));
-  const reason = decide(steps, startedAt);
+  const reason = decide(steps, startedAt, bigScratch(file));
   if (reason) process.stdout.write(JSON.stringify({ decision: "block", reason }));
 }
 

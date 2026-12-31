@@ -19,7 +19,7 @@ When a task ends, the work is safe on a remote (or in the deliverable the user a
 
 At the end of every coding or media task, delegated lane and session: after the push or the PR, before the final report. A task that stops early still tidies what it created, except unpushed work, which is kept.
 
-A check enforces it in Claude Code, Codex and OpenCode. A turn that edited files, ran builds, made worktrees or commits, started services or delegated work is sent back once when its reply has no `Tidy:` section, or when that section leaves out something the session made outside of a project that is still on the disk: a build folder (`CARGO_TARGET_DIR`, `--target-dir`), a new folder at the top of a drive, an imported WSL system. The check deletes nothing itself. It is `~/.agents/skills/tidy-up/scripts/tidy-check.js`.
+A check enforces it in Claude Code, Codex and OpenCode. A turn that edited files, ran builds, made worktrees or commits, started services or delegated work is sent back once when its reply has no `Tidy:` section, or when that section leaves out something the session made outside of a project that is still on the disk: a build folder (`CARGO_TARGET_DIR`, `--target-dir`), a git worktree, a new folder at the top of a drive or in `/tmp`, an imported WSL system, a scratch folder of the session over 50 MB. The check deletes nothing itself. It is `~/.agents/skills/tidy-up/scripts/tidy-check.js`.
 
 **Claude Code:** add this to `hooks.Stop` in `~/.claude/settings.json`, merging into the array and never replacing it:
 
