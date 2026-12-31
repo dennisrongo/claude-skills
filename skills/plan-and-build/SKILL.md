@@ -16,6 +16,7 @@ Interview the user until the design is unambiguous. Run [`grill-with-docs`](../g
 - Ask one question at a time with `AskUserQuestion`, 2–4 concrete options, recommended pick first.
 - Ask only when different answers lead to different designs. "Should this endpoint be secure?" changes nothing; "When an order loses priority, do we keep who set it and when?" chooses between an audit table and two columns.
 - If the code answers it, read the code instead. When the user's description contradicts existing behavior, cite it and ask which wins.
+- If the feature changes anything a person sees, settle which screens change and what each shows on a mockup (plan item 8), because a design approved from a description gets redone once it is on screen.
 - Settle fuzzy terms ("cancel": soft delete, hard delete or status change?) against the `CONTEXT.md` / `CONTEXT-MAP.md` glossary if there is one, and update the glossary when a term is resolved.
 
 Before planning, each of these is answered by the user, answered by cited code, or explicitly deferred: intent and success signal; request, response and error shapes; entities touched; authorization and tenancy; persistence, indexes and backfill; side effects; concurrency and idempotency; edge cases; observability; and any new package, since none is added without asking.
@@ -28,6 +29,8 @@ Find what the plan should reuse, and record it so the user can see nothing is in
 - One recent feature slice like the requested one, read end to end from entity to tests and migration. New code matches its shape.
 - The test framework the repo's test projects already reference. For a .NET repo with no test project, ask: NUnit (recommended, this skill's house default), xUnit or MSTest.
 - Current docs for any pinned third-party API the plan depends on, through a docs MCP server when one is available, because a plan built on an old API shape has to be redone.
+
+**Measure what the design depends on.** When it rests on how good an outside source or service is (an API's accuracy or coverage, a model's quality, a service's speed or cost), run it on a small real sample before drafting the plan: a handful of representative inputs, scored against what the feature needs. Ask first if that costs money, needs a new account or sends the user's data out. If it can't be run, the plan says `not measured`.
 
 Record "none found" for anything missing. If the repo was scaffolded with `dotnet-onion-api` or `nextjs-app-router`, follow that skill's layout and forbidden patterns.
 
@@ -48,6 +51,8 @@ Spawn two `general-purpose` agents in one message. Each gets the Phase 1 answers
 5. Migration plan, if the schema changes: name, tables, columns and indexes altered, any backfill and how it's gated, and the line "Migration file will be generated. No SQL, no `dotnet ef database update`, no `ExecuteSql*` calls will be run — the user runs the migration themselves."
 6. Pattern reuse table: new code, and the existing example it follows with a path. Justify any row without one.
 7. The observable signal that proves each step done: a named test passing, a build exiting 0, a `curl` body.
+8. Mockups of every screen that is added or changed, shown before approval: screenshots of the running app with the new parts drawn in, or a wireframe when the app can't run. "None" only when nothing visible changes.
+9. Measurements: sample, method, result, and what each changed in the design. "None" only when nothing outside was in question.
 
 If a question is still open, go back to Phase 1 instead of presenting. Present in Plan Mode (`EnterPlanMode`, then `ExitPlanMode`) and wait. If the user pushes back, revise and present again.
 
